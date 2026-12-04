@@ -1,0 +1,2483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111820">
+<title>Card Archive · MTG Collection</title>
+<style>
+:root{color-scheme:dark;--bg:#0e141b;--panel:#17212b;--panel2:#202d39;--line:#314150;--text:#edf3f7;--muted:#9aabba;--accent:#9ad9c9;--danger:#ff9292;--gold:#e8c77a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; overflow-x:hidden}
+header{background:#121b24;border-bottom:1px solid var(--line);padding:22px max(18px,calc((100vw - 1200px)/2))}
+h1{font-size:23px;margin:0;letter-spacing:-.4px}header p{margin:3px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1200px;margin:22px auto;padding:0 18px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button,.tab{border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;transition:opacity 0.2s,border-color 0.15s;}
+button:hover:not(:disabled),.tab:hover{opacity:0.85;}
+button.primary,.tab.active{background:var(--accent);border-color:var(--accent);color:#10221e;font-weight:700}
+button.danger{color:var(--danger);border-color:#74434a}button.danger:hover{background:#351a1e;}button:disabled{opacity:.5;cursor:wait}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;margin-bottom:15px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}
+
+/* FORM ELEMENTS */
+input,select{background:#0e161e;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;width:100%;min-width:0}
+label{font-size:12px;color:var(--muted);display:block;margin:0 0 5px;font-weight:600;}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:14px;margin:8px 0 2px}
+.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}
+
+#status{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px;border-radius:9px;background:#111a23;color:var(--muted);font-size:13px;margin:12px 0; transition: opacity 0.2s;}
+#status.error{color:var(--danger)}#status.good{color:var(--accent)}
+.hidden{display:none!important}
+html { scrollbar-gutter: stable; }
+
+/* --- FILTER REDESIGN --- */
+.filter-panel { display: flex; flex-direction: column; gap: 16px; }
+.search-bar-row { display: flex; gap: 10px; align-items: flex-end; width: 100%; }
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
+
+/* Full-width container breakout */
+.full-width-grid { width: 100vw; position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; padding: 0 18px; box-sizing: border-box; }
+
+.cards, .search-results { display:grid; grid-template-columns:repeat(var(--grid-cols,3),minmax(0,1fr)); gap:16px; margin-top:14px; }
+.card, .search-card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0; cursor:pointer; transition:border-color .15s,transform .15s,box-shadow .15s; content-visibility: auto; contain-intrinsic-size: auto 400px; display:flex; flex-direction:column; }
+.card:hover,.search-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.card.selected-tile{border:2px solid var(--gold);box-shadow:0 0 0 2px rgba(232,199,122,0.22);background:#1b242c}
+.card.selected-tile:hover{border-color:var(--gold)}
+.card img, .search-card img{width:100%;aspect-ratio:5/7;object-fit:contain;background:#0a1016;border-radius:8px;display:block}
+.card .name, .search-card .name{font-weight:650;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px}
+.card .sub{font-size:12px;color:var(--muted);min-height:30px;line-height:1.45;margin-top:3px;white-space:pre-line;}
+.card .qty{font-size:13px;color:var(--accent);margin-top:5px}
+.search-card .qty{font-size:13px;color:var(--accent);margin:0}
+.search-card .sub{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px;white-space:pre-line;overflow-wrap:anywhere}
+.search-card-footer, .card-tile-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;min-height:28px}
+.quick-add-btn{padding:4px 10px;font-size:12px;border-radius:7px;margin-left:auto;flex-shrink:0}
+.selected-badge{font-size:12px;color:var(--gold);font-weight:650;margin-top:3px}
+
+/* Collection Assignment Badge & 1s Tooltip */
+.coll-badge{display:inline-block;font-size:12px;color:var(--gold);cursor:help;user-select:none;line-height:1.35}
+.coll-badge:hover{text-decoration:underline dotted}
+.coll-tooltip{position:fixed;z-index:200;background:#0b1118;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.5;color:var(--text);box-shadow:0 12px 32px #000c;pointer-events:none;white-space:pre-line;max-width:260px}
+
+/* Collections 2x2 Thumbnail Grid & Create Tile */
+.coll-thumb-grid{width:100%;aspect-ratio:5/7;background:#0a1016;border-radius:8px;padding:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px}
+.coll-thumb-cell{width:100%;height:100%;background:#111922;border:1px solid #1e2a36;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.coll-thumb-cell img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain;background:transparent;border-radius:0;display:block}
+.coll-create-box{width:100%;aspect-ratio:5/7;background:#0a1016;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:68px;font-weight:300;line-height:1;transition:border-color .15s,background .15s}
+.card:hover .coll-create-box{border-color:var(--accent);background:#0f1822}
+
+/* Collection Detail Header */
+.coll-detail-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.coll-detail-title{margin:0;font-size:21px}
+.coll-detail-desc{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+/* Floating Bottom-Right Selection Bar */
+.floating-select-bar{position:fixed;right:22px;bottom:22px;z-index:40;background:var(--panel);border:1px solid var(--accent);border-radius:13px;padding:12px 16px;box-shadow:0 16px 48px #000c;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.floating-select-count{font-size:14px;font-weight:650;color:var(--gold);padding-right:4px}
+
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.stat{background:#101922;border:1px solid var(--line);border-radius:10px;padding:13px}.stat strong{font-size:24px;display:block}.stat span{font-size:12px;color:var(--muted)}
+
+.modalback{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:18px;z-index:50}
+.modal{max-width:960px;width:100%;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 24px 80px #0009}
+.modal h2{margin-bottom:5px}
+
+/* Current Selection Modal (1200px wide x 750px tall max) */
+.selection-modal{max-width:1200px;width:100%;max-height:750px;height:85vh;display:flex;flex-direction:column;overflow:hidden}
+.selection-modal-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);flex-shrink:0}
+.selection-modal-body{flex:1;overflow-y:auto;padding:14px 2px;min-height:0}
+.selection-cards-grid{display:grid;grid-template-columns:repeat(var(--sel-grid-cols,4),minmax(0,1fr));gap:14px}
+.selection-modal-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:14px;border-top:1px solid var(--line);flex-shrink:0}
+
+.inspect-layout{display:grid;grid-template-columns:minmax(240px,390px) minmax(0,1fr);gap:26px;align-items:start}
+
+.inspect-carousel { display: flex; flex-direction: column; overflow-y: auto; scroll-snap-type: y mandatory; gap: 16px; border-radius: 12px; padding-right: 8px; max-height: 550px; scrollbar-width: thin; scrollbar-color: var(--line) var(--panel); }
+.inspect-carousel::-webkit-scrollbar { width: 6px; }
+.inspect-carousel::-webkit-scrollbar-track { background: var(--panel); }
+.inspect-carousel::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
+.inspect-carousel-item { flex-shrink: 0; scroll-snap-align: start; display: flex; justify-content: center; align-items: flex-start; }
+.inspect-image { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #0a1016; display: block; }
+
+.inspect-meta{color:var(--muted);font-size:13px;margin:6px 0 16px}
+.inspect-rules{white-space:pre-wrap;line-height:1.6;margin:14px 0}
+.inspect-controls{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.qty-row-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.qty-stepper{display:inline-flex;align-items:stretch;gap:6px}
+.qty-stepper input{width:92px;text-align:center;font-weight:600;-moz-appearance:textfield}
+.qty-stepper input::-webkit-outer-spin-button,.qty-stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qty-step-btn{width:40px;height:40px;padding:0;justify-content:center;font-size:18px;font-weight:700;border-radius:9px;flex-shrink:0}
+.qty-step-btn:hover{border-color:var(--accent);color:var(--accent)}
+progress{width:100%;height:8px;accent-color:var(--accent)}
+a{color:var(--accent)}.right{margin-left:auto}
+footer{color:var(--muted);font-size:12px;margin:24px 2px}
+
+/* Custom Color Picker Styles */
+.color-picker-wrap { position: relative; min-width: 140px; }
+.color-picker-btn { width: 100%; text-align: left; background: #0e161e; border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; font: inherit; cursor: pointer; color: var(--text); user-select: none; display: flex; align-items: center; gap: 4px; min-height: 42px; margin: 0; }
+.color-picker-btn:focus { outline: 2px solid var(--accent); }
+.color-picker-menu { position: absolute; top: calc(100% + 6px); left: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; z-index: 20; width: max-content; box-shadow: 0 8px 24px #0009; display: flex; flex-direction: column; gap: 12px; }
+.color-icons { display: flex; gap: 8px; }
+.color-icon { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; opacity: 0.35; transition: opacity 0.15s, transform 0.15s; background: #222c36; box-sizing: border-box; }
+.color-icon:hover { opacity: 0.7; transform: scale(1.05); }
+.color-icon.active { opacity: 1; transform: scale(1.1); box-shadow: 0 0 0 2px var(--accent); }
+.strict-label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: var(--text); user-select: none; border-top: 1px solid var(--line); padding-top: 10px; margin:0;}
+.strict-label input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin:0;}
+
+/* Statistics Extra Layouts */
+.pie-wrap { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-top: 10px;}
+.pie-chart { width: 160px; height: 160px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); }
+.legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.legend-swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #0004;}
+.stat-list { display: flex; flex-direction: column; gap: 6px; font-size: 14px; margin-top: 10px; }
+.stat-row { display: flex; justify-content: space-between; padding: 8px 12px; background: #101922; border: 1px solid var(--line); border-radius: 8px; }
+.stat-row span:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: bold; color: var(--muted);}
+.top5-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 12px; margin-bottom: 8px;}
+.danger-zone { border: 1px solid var(--danger); border-radius: 12px; padding: 18px; margin-top: 24px; background: #1a0f12; }
+
+@media(max-width:760px){.inspect-layout{grid-template-columns:minmax(130px,38%) 1fr;gap:16px}.modal{padding:15px}}
+@media(max-width:680px){.top5-grid{grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));}}
+@media(max-width:560px){.search-bar-row{flex-direction:column;align-items:stretch;}}
+@media(max-width:520px){.inspect-layout{grid-template-columns:1fr}.inspect-image{max-height:55vh;width:auto;max-width:100%;margin:auto}.cards,.search-results{grid-template-columns:repeat(var(--grid-cols,3),minmax(0,1fr))}.search-card{padding:7px}.search-card .name{font-size:12px}.search-card .sub{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>MTG Card Archive</h1>
+  <p>Local collection · Scryfall-powered card entry · Offline-first</p>
+</header>
+<main>
+  <nav aria-label="Main sections">
+    <button class="tab active" data-tab="archive">Archive</button>
+    <button class="tab" data-tab="collections">Collections</button>
+    <button class="tab" data-tab="add">Add cards</button>
+    <button class="tab" data-tab="stats">Statistics</button>
+    <button class="tab" data-tab="manage">Manage</button>
+  </nav>
+  
+  <div id="status" class="hidden">
+    <span id="statusMsg" style="flex:1; word-break:break-word;">Opening your local archive…</span>
+    <button id="closeStatusBtn" type="button" style="background:transparent; border:none; color:inherit; font-size:20px; cursor:pointer; padding:0 8px; line-height:1;" aria-label="Close status">&times;</button>
+  </div>
+
+  <!-- ARCHIVE TAB -->
+  <section id="archive">
+    <div class="panel filter-panel">
+      <div class="search-bar-row">
+        <div style="flex:1">
+          <label for="localSearch">Search Archive by Name</label>
+          <input id="localSearch" type="search" placeholder="e.g. Swamp, Lightning Bolt…" aria-label="Search archive">
+        </div>
+        <button id="clearCollectionFilters" class="hidden danger">Clear filters</button>
+      </div>
+      
+      <div class="filter-grid">
+        <div><label for="filterSet">Set</label><select id="filterSet"><option value="">All sets</option></select></div>
+        <div>
+          <label>Colour</label>
+          <div class="color-picker-wrap" id="collectionColorWrap">
+            <button type="button" class="color-picker-btn" id="collectionColorBtn">All colours</button>
+            <div class="color-picker-menu hidden" id="collectionColorMenu">
+               <div class="color-icons">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iI2Y4ZTdiOSIvPjwvc3ZnPg==" data-color="W" class="color-icon" title="White">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgUTIwIDUwIDIwIDcwIEEzMCAzMCAwIDAgMCA4MCA3MCBRODAgNTAgNTAgMTAiIGZpbGw9IiNiM2NlZWEiLz48L3N2Zz4=" data-color="U" class="color-icon" title="Blue">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNMzAgNDAgUTUwIDIwIDcwIDQwIFE4MCA3MCA2MCA4MCBMNTAgOTAgTDQwIDgwIFEyMCA3MCAzMCA0MCIgZmlsbD0iI2E2OWY5ZCIvPjwvc3ZnPg==" data-color="B" class="color-icon" title="Black">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgUTcwIDQwIDcwIDcwQTIwIDIwIDAgMCAxIDMwIDcwUTMwIDUwIDUwIDEwIiBmaWxsPSIjZWI5ZjgyIi8+PC9zdmc+" data-color="R" class="color-icon" title="Red">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgTDgwIDgwIEwyMCA4MCBaIiBmaWxsPSIjYzRkM2NhIi8+PC9zdmc+" data-color="G" class="color-icon" title="Green">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cG9seWdvbiBwb2ludHM9IjUwLDEwIDkwLDUwIDUwLDkwIDEwLDUwIiBmaWxsPSIjY2FjNWMwIi8+PC9zdmc+" data-color="C" class="color-icon" title="Colorless">
+               </div>
+               <label class="strict-label"><input type="checkbox" id="collectionColorStrict"> Strict Mode</label>
+            </div>
+          </div>
+        </div>
+        <div><label for="filterRarity">Rarity</label><select id="filterRarity"><option value="">All rarities</option><option>common</option><option>uncommon</option><option>rare</option><option>mythic</option><option>special</option><option>bonus</option></select></div>
+        <div><label for="filterType">Type contains</label><input id="filterType" placeholder="Creature, Instant…"></div>
+        <div><label for="filterYear">Year</label><input id="filterYear" type="number" placeholder="e.g. 2015"></div>
+        <div><label for="sort">Sort on</label><select id="sort"><option value="name">Name A–Z</option><option value="quantity">Quantity</option><option value="set">Set</option><option value="rarity">Rarity</option><option value="price">Price</option></select></div>
+        <div><label for="gridColumns">Cards per row</label><select id="gridColumns"><option value="2">2 cards</option><option value="3">3 cards</option><option value="4">4 cards</option><option value="5">5 cards</option><option value="6">6 cards</option><option value="8">8 cards</option><option value="10">10 cards</option></select></div>
+      </div>
+      
+      <div class="tiny" id="collectionCount">0 printings · 0 copies</div>
+    </div>
+    
+    <div class="full-width-grid">
+        <div id="collectionCards" class="cards"></div>
+    </div>
+    <p id="emptyCollection" class="muted">Your archive is empty. Open “Add cards” to look up your first card.</p>
+  </section>
+
+  <!-- COLLECTIONS OVERVIEW TAB -->
+  <section id="collections" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2 style="margin-bottom:4px">Collections</h2>
+          <p class="tiny" style="margin:0">Organize your owned cards into decks, binders, or custom lists.</p>
+        </div>
+        <div style="min-width:150px">
+          <label for="collectionsGridColumns">Cards per row</label>
+          <select id="collectionsGridColumns"><option value="2">2 cards</option><option value="3">3 cards</option><option value="4">4 cards</option><option value="5">5 cards</option><option value="6">6 cards</option><option value="8">8 cards</option><option value="10">10 cards</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="full-width-grid">
+      <div id="collectionsGrid" class="cards"></div>
+    </div>
+  </section>
+
+  <!-- COLLECTION DETAIL (INVISIBLE TAB) -->
+  <section id="collectionDetail" class="hidden">
+    <div class="panel filter-panel">
+      <div class="coll-detail-header">
+        <div>
+          <h2 id="detailCollName" class="coll-detail-title">Collection</h2>
+          <p id="detailCollDesc" class="coll-detail-desc"></p>
+        </div>
+        <div class="row">
+          <button type="button" id="detailBackBtn">← Back to Collections</button>
+          <button type="button" id="detailAddCardsBtn" class="primary">+ Add cards</button>
+          <button type="button" id="detailRenameBtn">Rename</button>
+          <button type="button" id="detailDeleteBtn" class="danger">Delete collection</button>
+        </div>
+      </div>
+
+      <div id="detailAddBanner" class="hidden" style="background:#111a23;border:1px solid var(--gold);border-radius:9px;padding:10px 12px;font-size:13px;color:var(--gold)">
+        Selecting cards from your Archive to add to <strong id="detailAddTargetName"></strong>. Click <strong>+1</strong> on a tile or inspect a card to choose specific printings and quantities.
+      </div>
+
+      <div class="search-bar-row">
+        <div style="flex:1">
+          <label for="detailSearch">Search by Name</label>
+          <input id="detailSearch" type="search" placeholder="e.g. Swamp, Lightning Bolt…" aria-label="Search collection">
+        </div>
+        <button id="clearDetailFilters" class="hidden danger">Clear filters</button>
+      </div>
+
+      <div class="filter-grid">
+        <div><label for="detailFilterSet">Set</label><select id="detailFilterSet"><option value="">All sets</option></select></div>
+        <div>
+          <label>Colour</label>
+          <div class="color-picker-wrap" id="detailColorWrap">
+            <button type="button" class="color-picker-btn" id="detailColorBtn">All colours</button>
+            <div class="color-picker-menu hidden" id="detailColorMenu">
+               <div class="color-icons">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iI2Y4ZTdiOSIvPjwvc3ZnPg==" data-color="W" class="color-icon" title="White">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgUTIwIDUwIDIwIDcwIEEzMCAzMCAwIDAgMCA4MCA3MCBRODAgNTAgNTAgMTAiIGZpbGw9IiNiM2NlZWEiLz48L3N2Zz4=" data-color="U" class="color-icon" title="Blue">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNMzAgNDAgUTUwIDIwIDcwIDQwIFE4MCA3MCA2MCA4MCBMNTAgOTAgTDQwIDgwIFEyMCA3MCAzMCA0MCIgZmlsbD0iI2E2OWY5ZCIvPjwvc3ZnPg==" data-color="B" class="color-icon" title="Black">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgUTcwIDQwIDcwIDcwQTIwIDIwIDAgMCAxIDMwIDcwUTMwIDUwIDUwIDEwIiBmaWxsPSIjZWI5ZjgyIi8+PC9zdmc+" data-color="R" class="color-icon" title="Red">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgTDgwIDgwIEwyMCA4MCBaIiBmaWxsPSIjYzRkM2NhIi8+PC9zdmc+" data-color="G" class="color-icon" title="Green">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cG9seWdvbiBwb2ludHM9IjUwLDEwIDkwLDUwIDUwLDkwIDEwLDUwIiBmaWxsPSIjY2FjNWMwIi8+PC9zdmc+" data-color="C" class="color-icon" title="Colorless">
+               </div>
+               <label class="strict-label"><input type="checkbox" id="detailColorStrict"> Strict Mode</label>
+            </div>
+          </div>
+        </div>
+        <div><label for="detailFilterRarity">Rarity</label><select id="detailFilterRarity"><option value="">All rarities</option><option>common</option><option>uncommon</option><option>rare</option><option>mythic</option><option>special</option><option>bonus</option></select></div>
+        <div><label for="detailFilterType">Type contains</label><input id="detailFilterType" placeholder="Creature, Instant…"></div>
+        <div><label for="detailFilterYear">Year</label><input id="detailFilterYear" type="number" placeholder="e.g. 2015"></div>
+        <div><label for="detailSort">Sort on</label><select id="detailSort"><option value="name">Name A–Z</option><option value="quantity">Quantity</option><option value="set">Set</option><option value="rarity">Rarity</option><option value="price">Price</option></select></div>
+        <div><label for="detailGridColumns">Cards per row</label><select id="detailGridColumns"><option value="2">2 cards</option><option value="3">3 cards</option><option value="4">4 cards</option><option value="5">5 cards</option><option value="6">6 cards</option><option value="8">8 cards</option><option value="10">10 cards</option></select></div>
+      </div>
+
+      <div class="tiny" id="detailCollectionCount">0 unique cards · 0 copies</div>
+    </div>
+
+    <div class="full-width-grid">
+      <div id="detailCollectionCards" class="cards"></div>
+    </div>
+    <p id="emptyDetailCollection" class="muted">This collection has no cards yet. Click “+ Add cards” to assign cards from your Archive.</p>
+
+    <!-- Floating Bottom-Right Bar in Add Cards Selection Mode -->
+    <div id="floatingSelectBar" class="floating-select-bar hidden">
+      <span id="floatingSelectCount" class="floating-select-count">0 selected</span>
+      <button type="button" id="floatingCancelBtn">Cancel</button>
+      <button type="button" id="floatingSelectAllBtn">Select all available</button>
+      <button type="button" id="floatingApplyBtn" class="primary">Apply</button>
+    </div>
+  </section>
+
+  <!-- ADD CARDS (SCRYFALL) TAB -->
+  <section id="add" class="hidden">
+    <div class="panel filter-panel">
+      <div>
+        <h2>Find a card on Scryfall</h2>
+        <p class="tiny">Search by exact name substring online. Choose the printing you own, then save it to your local archive.</p>
+      </div>
+      
+      <div class="search-bar-row">
+        <div style="flex:1">
+          <label for="apiQuery">Card Name</label>
+          <input id="apiQuery" type="search" placeholder='e.g. Swamp'>
+        </div>
+        <button id="apiSearch" class="primary">Search</button>
+        <button id="apiRandom">Random</button>
+        <button id="apiClear" class="hidden danger">Clear</button>
+      </div>
+
+      <div class="filter-grid">
+        <div><label for="apiFilterSet">Set</label><input id="apiFilterSet" placeholder="Set code (e.g. ktk)"></div>
+        <div>
+          <label>Colour</label>
+          <div class="color-picker-wrap" id="apiColorWrap">
+            <button type="button" class="color-picker-btn" id="apiColorBtn">All colours</button>
+            <div class="color-picker-menu hidden" id="apiColorMenu">
+               <div class="color-icons">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iI2Y4ZTdiOSIvPjwvc3ZnPg==" data-color="W" class="color-icon" title="White">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgUTIwIDUwIDIwIDcwIEEzMCAzMCAwIDAgMCA4MCA3MCBRODAgNTAgNTAgMTAiIGZpbGw9IiNiM2NlZWEiLz48L3N2Zz4=" data-color="U" class="color-icon" title="Blue">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNMzAgNDAgUTUwIDIwIDcwIDQwIFE4MCA3MCA2MCA4MCBMNTAgOTAgTDQwIDgwIFEyMCA3MCAzMCA0MCIgZmlsbD0iI2E2OWY5ZCIvPjwvc3ZnPg==" data-color="B" class="color-icon" title="Black">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgUTcwIDQwIDcwIDcwQTIwIDIwIDAgMCAxIDMwIDcwUTMwIDUwIDUwIDEwIiBmaWxsPSIjZWI5ZjgyIi8+PC9zdmc+" data-color="R" class="color-icon" title="Red">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNNTAgMTAgTDgwIDgwIEwyMCA4MCBaIiBmaWxsPSIjYzRkM2NhIi8+PC9zdmc+" data-color="G" class="color-icon" title="Green">
+                 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cG9seWdvbiBwb2ludHM9IjUwLDEwIDkwLDUwIDUwLDkwIDEwLDUwIiBmaWxsPSIjY2FjNWMwIi8+PC9zdmc+" data-color="C" class="color-icon" title="Colorless">
+               </div>
+               <label class="strict-label"><input type="checkbox" id="apiColorStrict"> Strict Mode</label>
+            </div>
+          </div>
+        </div>
+        <div><label for="apiFilterRarity">Rarity</label><select id="apiFilterRarity"><option value="">All rarities</option><option>common</option><option>uncommon</option><option>rare</option><option>mythic</option></select></div>
+        <div><label for="apiFilterType">Type contains</label><input id="apiFilterType" placeholder="Creature, Instant…"></div>
+        <div><label for="apiFilterYear">Year</label><input id="apiFilterYear" type="number" placeholder="e.g. 2015"></div>
+        <div><label for="apiOrder">Sort results</label><select id="apiOrder"><option value="name">Name A–Z</option><option value="released">Release date</option><option value="rarity">Rarity</option><option value="price">Price</option></select></div>
+        <div><label for="apiUnique">Show</label><select id="apiUnique"><option value="prints">All printings</option><option value="cards">One per card name</option><option value="art">Artwork</option></select></div>
+      </div>
+      
+      <p class="tiny">New card lookups and image downloads require internet. Your saved archive does not.</p>
+    </div>
+    
+    <div class="full-width-grid">
+        <div id="apiResults" class="search-results"></div>
+    </div>
+    <div class="row" style="justify-content:center;margin:14px 0"><button id="apiMore" class="hidden">Load more results</button></div>
+  </section>
+
+  <!-- STATISTICS TAB -->
+  <section id="stats" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between; align-items:start; margin-bottom:12px;">
+        <h2>Collection Overview</h2>
+      </div>
+      <p id="statsLastSync" class="tiny muted" style="margin-bottom:16px;">Prices last synced: Never</p>
+      <div id="statGrid" class="statgrid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Total Value: <span id="statTotalValue"></span></h2>
+      <p class="tiny muted" style="margin-top:-6px; margin-bottom:14px;">Calculated using exact printings and copies you own.</p>
+      <div id="moneyBreakdown" class="stat-list"></div>
+      
+      <h3 style="margin-top:24px;">Top 5 Most Valuable Cards</h3>
+      <div id="topValuableCards" class="top5-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Rarity Breakdown</h2>
+      <div id="rarityBreakdown" class="stat-list"></div>
+      
+      <h3 style="margin-top:24px;">Top 5 Rarest Cards</h3>
+      <div id="topRarestCards" class="top5-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Card Types</h2>
+      <p class="tiny muted" style="margin-top:-6px;">Groups multi-type cards by their primary type.</p>
+      <div class="pie-wrap">
+        <div class="pie-chart" id="typePie"></div>
+        <div class="legend" id="typeLegend"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Colours</h2>
+      <div id="colorBreakdown" class="stat-list"></div>
+    </div>
+  </section>
+
+  <!-- MANAGE DATA TAB -->
+  <section id="manage" class="hidden">
+    <div class="panel">
+      <h2>Settings</h2>
+      <div class="row" style="gap:24px;">
+        <div>
+          <label for="settingCurrency">Global Currency</label>
+          <select id="settingCurrency" style="width:140px;">
+            <option value="eur">EUR (€)</option>
+            <option value="usd">USD ($)</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:14px;">
+          <input type="checkbox" id="settingDevMode" style="width:auto; min-width:auto;">
+          <label for="settingDevMode" style="margin:0; font-size:14px; color:var(--text); font-weight:normal; cursor:pointer;">Developer mode (Detailed errors)</label>
+        </div>
+      </div>
+      
+      <!-- NEW: Dev Notes Container -->
+      <div id="devNotesContainer" class="hidden" style="margin-top:16px;">
+        <label for="devNotesField" style="margin-bottom:6px;">Developer Notes</label>
+        <textarea id="devNotesField" style="width:100%; min-height:80px; background:#0e161e; color:var(--text); border:1px solid var(--line); border-radius:9px; padding:10px; font:inherit; resize:vertical;" placeholder="Write any internal notes here... (Saved automatically)"></textarea>
+      </div>
+    </div>
+    
+    <div class="panel">
+      <h2>Export Archive</h2>
+      <p class="muted">Creates a portable JSON backup of your collection.</p>
+      <ul style="margin-bottom:20px; color:var(--text); font-size:14px;">
+        <li><strong>Full Export:</strong> Contains all card data, quantities, collections, and securely embeds your downloaded images into one single offline file.</li>
+        <li><strong>Lite Export:</strong> Tiny file size. Contains Scryfall IDs, quantities, and collection assignments only. Importing this requires an internet connection to redownload all images.</li>
+      </ul>
+      <div class="row">
+        <button id="exportFullBtn" class="primary">Export Full Backup</button>
+        <button id="exportLiteBtn">Export Lite Backup</button>
+      </div>
+    </div>
+    
+    <div class="panel">
+      <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 style="margin:0;">Restore Archive</h2>
+        <button id="importBtn" class="primary" disabled>Import</button>
+      </div>
+      <p class="muted" style="margin-top:0;">Import a `.json` backup file. The importer will automatically detect Full or Lite files.</p>
+      <p class="tiny" style="margin-top:-4px; color:var(--accent);">Existing cards in your archive with the exact same Scryfall printing ID will be overwritten with the imported quantities and collection assignments.</p>
+      <input id="importFile" type="file" accept=".json,application/json" style="margin-top:8px;">
+      
+      <div id="importProgress" class="hidden" style="margin-top:16px;">
+         <label class="tiny">Downloading metadata & images...</label>
+         <progress id="importProgressBar" value="0" max="100"></progress>
+      </div>
+    </div>
+
+    <div class="danger-zone">
+      <h2 style="color:var(--danger); margin-top:0;">Danger Zone</h2>
+      <p class="muted" style="font-size:14px;">Permanently delete all locally stored cards, collections, quantities, and images. The app will force both a Lite and Full backup download immediately before clearing the archive to prevent accidental loss.</p>
+      <button id="dangerBtn" class="danger">Delete all archive data</button>
+    </div>
+  </section>
+  
+  <footer>Local data is stored in this browser on this device. Export backups regularly: clearing browser site data or moving to another browser can remove access to the archive. Card data and images are sourced from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>.</footer>
+</main>
+
+<!-- INSPECT MODAL -->
+<div id="inspectModal" class="modalback hidden" role="dialog" aria-modal="true" aria-labelledby="inspectName">
+  <div class="modal">
+    <div class="inspect-layout" id="inspectLayout">
+      <div style="min-width:0; position:relative;">
+        <div id="inspectCarousel" class="inspect-carousel"></div>
+        <div id="inspectImageIndicator" class="tiny" style="text-align:center; margin-top:8px;"></div>
+      </div>
+      <div>
+        <div class="row" style="justify-content:space-between;align-items:start">
+          <h2 id="inspectName"></h2>
+          <button id="closeInspect" aria-label="Close card details">Close</button>
+        </div>
+        <div id="inspectMeta" class="inspect-meta"></div>
+        <div id="inspectPrice" class="tiny"></div>
+        <p id="inspectRules" class="inspect-rules"></p>
+        <p id="inspectFlavor" class="tiny"></p>
+        <p><a id="inspectScryfall" target="_blank" rel="noopener">Open on Scryfall</a></p>
+        <div class="inspect-controls">
+          <label id="inspectQtyLabel" for="inspectQuantity">Copies owned (This version)</label>
+          <div class="qty-row-wrap">
+            <div class="qty-stepper">
+              <button type="button" id="inspectQtyDec" class="qty-step-btn" aria-label="Decrease quantity">−</button>
+              <input id="inspectQuantity" type="number" min="0" max="99999" step="1" value="1">
+              <button type="button" id="inspectQtyInc" class="qty-step-btn" aria-label="Increase quantity">+</button>
+            </div>
+            <span id="inspectCollStatus" class="coll-badge hidden"></span>
+          </div>
+          <p class="tiny" id="inspectHint">Set quantity to zero to remove this printing and its locally stored image.</p>
+          <div class="row" style="margin-top:13px">
+            <button id="inspectDelete" class="danger">Delete printing</button>
+            <button id="inspectSave" class="primary right">Save quantity</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE / RENAME COLLECTION MODAL -->
+<div id="collectionFormModal" class="modalback hidden" role="dialog" aria-modal="true" aria-labelledby="collFormTitle">
+  <div class="modal" style="max-width:440px">
+    <h2 id="collFormTitle" style="margin-top:0">Create new collection</h2>
+    <div style="margin-top:14px">
+      <label for="collFormName">Collection Name</label>
+      <input id="collFormName" type="text" maxlength="60" placeholder="e.g. Commander Deck, Trade Binder…">
+    </div>
+    <div style="margin-top:14px">
+      <div class="row" style="justify-content:space-between">
+        <label for="collFormDesc" style="margin-bottom:5px">Description (optional)</label>
+        <span id="collFormDescCount" class="tiny">0 / 25</span>
+      </div>
+      <input id="collFormDesc" type="text" maxlength="25" placeholder="Short note (max 25 chars)">
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:20px;gap:10px">
+      <button type="button" id="collFormCancel">Cancel</button>
+      <button type="button" id="collFormSubmit" class="primary">Create collection</button>
+    </div>
+  </div>
+</div>
+
+<!-- CURRENT SELECTION REVIEW POPUP (1200px wide x 750px max) -->
+<div id="selectionModal" class="modalback hidden" role="dialog" aria-modal="true" aria-labelledby="selectionModalTitle">
+  <div class="modal selection-modal">
+    <div class="selection-modal-header">
+      <div>
+        <h2 id="selectionModalTitle" style="margin:0">Current selection</h2>
+        <span id="selectionModalSub" class="tiny">Click a card tile to remove it from the selection.</span>
+      </div>
+      <div style="min-width:150px">
+        <label for="selectionGridColumns">Cards per row</label>
+        <select id="selectionGridColumns"><option value="2">2 cards</option><option value="3">3 cards</option><option value="4" selected>4 cards</option><option value="5">5 cards</option><option value="6">6 cards</option><option value="8">8 cards</option><option value="10">10 cards</option></select>
+      </div>
+    </div>
+    <div class="selection-modal-body">
+      <div id="selectionCardsGrid" class="selection-cards-grid"></div>
+      <p id="emptySelectionMsg" class="muted hidden">No cards currently selected.</p>
+    </div>
+    <div class="selection-modal-footer">
+      <button type="button" id="selectionModalBack">Back</button>
+      <button type="button" id="selectionModalApply" class="primary">Apply selection</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMOVE CARD FROM SELECTION CONFIRM POPUP -->
+<div id="removeSelModal" class="modalback hidden" style="z-index:80" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:380px;text-align:center">
+    <h2 style="margin-top:0">Remove card from selection?</h2>
+    <p id="removeSelCardName" class="muted" style="font-size:14px;margin-bottom:20px"></p>
+    <div class="row" style="justify-content:center;gap:12px">
+      <button type="button" id="removeSelYes" class="danger">Yes</button>
+      <button type="button" id="removeSelCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- DANGER ZONE MODAL -->
+<div id="dangerModal" class="modalback hidden" style="z-index: 100;">
+  <div class="modal" style="max-width: 440px; text-align:center;">
+    <h2 style="color:var(--danger); margin-top:0;">ARE YOU SURE?</h2>
+    <p style="font-size:14px; margin-bottom:20px;">This will delete everything in your local archive. A Full and Lite backup will be created and downloaded immediately before deletion to keep your data safe.</p>
+    <label for="dangerInput" style="margin-top:16px;">TYPE "DELETE ARCHIVE" BENEATH TO CONFIRM</label>
+    <input id="dangerInput" type="text" placeholder="DELETE ARCHIVE" autocomplete="off" style="text-align:center; font-weight:bold; margin-bottom:20px; font-size:16px;">
+    <div class="row" style="justify-content:center; gap:14px;">
+      <button id="closeDanger">Cancel</button>
+      <button id="dangerConfirm" class="danger" disabled>Confirm Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1-SECOND HOVER TOOLTIP -->
+<div id="collTooltip" class="coll-tooltip hidden"></div>
+
+<script>
+"use strict";
+const DB_NAME = "mtg-card-archive-v1", DB_VERSION = 2, STORE = "cards", COLL_STORE = "collections";
+let db, currentApiQuery = "", apiPage = 1, apiHasMore = false, allCards = [], allCollections = [];
+const apiCardsById = new Map();
+
+let currentInspectorPrinting = null;
+let inspectingSource = "archive";
+let carouselObserver = null;
+let inspectObjectUrls = [];
+
+// Collections state
+let activeCollectionId = null;
+let isSelectingForCollection = false;
+let pendingSelection = new Map();
+let collectionFormMode = "create";
+let pendingRemoveSelectionGroup = null;
+
+const localColors = { selected: [], strict: false };
+const detailColors = { selected: [], strict: false };
+const apiColors = { selected: [], strict: false };
+
+// GLOBALS
+let devMode = localStorage.getItem("mtgArchiveDevMode") === "true";
+let statsCurrency = localStorage.getItem("mtgArchiveCurrency") || "eur";
+let statusLastShown = 0;
+
+const $ = id => document.getElementById(id);
+
+function status(message, kind="") { 
+    $("statusMsg").textContent = message; 
+    $("status").className = kind; 
+    $("status").classList.remove("hidden"); 
+    statusLastShown = Date.now();
+}
+
+function statusError(fallback, err) {
+    console.error(err);
+    if (devMode) {
+        status(fallback + " | " + (err?.message || err), "error");
+    } else {
+        status(fallback, "error");
+    }
+}
+
+$("closeStatusBtn").addEventListener("click", () => $("status").classList.add("hidden"));
+document.addEventListener("click", (e) => {
+    if (Date.now() - statusLastShown > 100 && !$("status").classList.contains("hidden") && !e.target.closest("#status")) {
+        $("status").classList.add("hidden");
+    }
+});
+
+window.addEventListener("error", (e) => {
+    statusError("Script Error", e.message + " at " + e.filename + ":" + e.lineno);
+});
+window.addEventListener("unhandledrejection", (e) => {
+    statusError("Background Task Failed", e.reason?.message || e.reason);
+});
+
+function curSym() { return statsCurrency === 'eur' ? '€' : '$'; }
+
+function openDB() {
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DB_NAME,DB_VERSION);
+    req.onupgradeneeded=()=>{
+      const d=req.result;
+      if(!d.objectStoreNames.contains(STORE)){
+        const s=d.createObjectStore(STORE,{keyPath:"id"});
+        s.createIndex("name","name");
+        s.createIndex("set","set");
+      }
+      if(!d.objectStoreNames.contains(COLL_STORE)){
+        d.createObjectStore(COLL_STORE,{keyPath:"id"});
+      }
+    };
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+
+function txDone(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+async function getAll(){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+async function getCard(id){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function putCard(card){const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(card);await txDone(tx);}
+async function deleteCard(id){const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(id);await txDone(tx);}
+
+async function getAllCollections(){return new Promise((resolve,reject)=>{const r=db.transaction(COLL_STORE).objectStore(COLL_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+async function putCollection(coll){const tx=db.transaction(COLL_STORE,"readwrite");tx.objectStore(COLL_STORE).put(coll);await txDone(tx);}
+async function deleteCollectionRecord(id){const tx=db.transaction(COLL_STORE,"readwrite");tx.objectStore(COLL_STORE).delete(id);await txDone(tx);}
+
+function imageUrl(card){if(card.image_uris)return card.image_uris.normal||card.image_uris.large||card.image_uris.small||"";const face=card.card_faces?.[0];return face?.image_uris?.normal||face?.image_uris?.large||"";}
+function largeImageUrl(card){if(card.image_uris)return card.image_uris.large||card.image_uris.normal||card.image_uris.small||"";const face=card.card_faces?.[0];return face?.image_uris?.large||face?.image_uris?.normal||"";}
+
+function priceText(c, cur = statsCurrency) {
+   const p = c.prices || {};
+   if(cur === 'eur') return p.eur ? "€" + p.eur : (p.usd ? `(No €) $` + p.usd : "");
+   if(cur === 'usd') return p.usd ? "$" + p.usd : (p.eur ? `(No $) €` + p.eur : "");
+   return "";
+}
+
+function colorLabel(c){const ci=c.color_identity||[];return ci.length?ci.join(""):"C";}
+
+async function downloadImage(url, timeoutMs=9000){
+  if(!url)return null;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw new Error("Image download failed (HTTP "+response.status+")");
+    return await response.blob();
+  }catch(e){return null;}
+  finally{clearTimeout(timer);}
+}
+
+function getCollectionMap() {
+  return new Map(allCollections.map(c => [c.id, c]));
+}
+
+function getCardCollectionsEntries(card) {
+  if (!card || !card.collections || typeof card.collections !== "object") return [];
+  const collMap = getCollectionMap();
+  const entries = [];
+  for (const [collId, qty] of Object.entries(card.collections)) {
+    const n = Number(qty) || 0;
+    if (n > 0 && collMap.has(collId)) {
+      entries.push({ collId, name: collMap.get(collId).name, qty: n });
+    }
+  }
+  return entries;
+}
+
+function getAssignedTotal(card) {
+  return getCardCollectionsEntries(card).reduce((sum, e) => sum + e.qty, 0);
+}
+
+function getRemainingCopies(card) {
+  const owned = Number(card?.quantity) || 0;
+  return Math.max(0, owned - getAssignedTotal(card));
+}
+
+function getCardCollectionBadgeData(card) {
+  const entries = getCardCollectionsEntries(card);
+  if (!entries.length) return null;
+  const totalAssigned = entries.reduce((s, e) => s + e.qty, 0);
+  const collCount = entries.length;
+  const label = `${totalAssigned} in ${collCount} ${collCount === 1 ? "Collection" : "Collections"}`;
+  const tooltip = entries.map(e => `${e.name}: ${e.qty}`).join("\n");
+  return { label, tooltip };
+}
+
+function getGroupCollectionBadgeData(printings) {
+  const agg = new Map();
+  for (const p of printings) {
+    for (const e of getCardCollectionsEntries(p)) {
+      if (!agg.has(e.collId)) agg.set(e.collId, { name: e.name, qty: 0 });
+      agg.get(e.collId).qty += e.qty;
+    }
+  }
+  if (!agg.size) return null;
+  const list = Array.from(agg.values());
+  const totalAssigned = list.reduce((s, e) => s + e.qty, 0);
+  const collCount = list.length;
+  const label = `${totalAssigned} in ${collCount} ${collCount === 1 ? "Collection" : "Collections"}`;
+  const tooltip = list.map(e => `${e.name}: ${e.qty}`).join("\n");
+  return { label, tooltip };
+}
+
+let tooltipTimer = null;
+let tooltipTarget = null;
+const tooltipEl = $("collTooltip");
+
+function hideCollTooltip() {
+  if (tooltipTimer) { clearTimeout(tooltipTimer); tooltipTimer = null; }
+  tooltipTarget = null;
+  tooltipEl.classList.add("hidden");
+}
+
+function showCollTooltipFor(target) {
+  const text = target?.dataset?.tooltip;
+  if (!text) return;
+  tooltipEl.textContent = text;
+  tooltipEl.classList.remove("hidden");
+  const rect = target.getBoundingClientRect();
+  const tipRect = tooltipEl.getBoundingClientRect();
+  let left = rect.left;
+  let top = rect.bottom + 6;
+  if (left + tipRect.width > window.innerWidth - 12) {
+    left = Math.max(12, window.innerWidth - tipRect.width - 12);
+  }
+  if (top + tipRect.height > window.innerHeight - 12) {
+    top = Math.max(12, rect.top - tipRect.height - 6);
+  }
+  tooltipEl.style.left = left + "px";
+  tooltipEl.style.top = top + "px";
+}
+
+document.addEventListener("mouseover", e => {
+  const badge = e.target.closest(".coll-badge");
+  if (!badge) return;
+  if (tooltipTarget === badge) return;
+  hideCollTooltip();
+  tooltipTarget = badge;
+  tooltipTimer = setTimeout(() => {
+    if (tooltipTarget === badge && document.body.contains(badge)) {
+      showCollTooltipFor(badge);
+    }
+  }, 1000);
+});
+
+document.addEventListener("mouseout", e => {
+  if (!tooltipTarget) return;
+  const related = e.relatedTarget;
+  if (related && tooltipTarget.contains(related)) return;
+  if (e.target.closest(".coll-badge") === tooltipTarget) {
+    hideCollTooltip();
+  }
+});
+document.addEventListener("mousedown", hideCollTooltip);
+window.addEventListener("scroll", hideCollTooltip, true);
+
+function initColorPicker(btnId, menuId, stateObj, onChangeCallback) {
+  const btn = $(btnId), menu = $(menuId);
+  const icons = menu.querySelectorAll('.color-icon');
+  const strictBox = menu.querySelector('input[type="checkbox"]');
+  
+  const updateBtnText = () => {
+    if (stateObj.selected.length === 0) { btn.textContent = "All colours"; } 
+    else {
+      btn.replaceChildren();
+      stateObj.selected.forEach(col => {
+        const svgSrc = menu.querySelector(`.color-icon[data-color="${col}"]`).getAttribute("src");
+        const img = document.createElement("img");
+        img.src = svgSrc; img.style.width = "22px"; img.style.height = "22px"; img.style.borderRadius = "50%";
+        btn.appendChild(img);
+      });
+      if (stateObj.strict) {
+        const strictSpan = document.createElement("span");
+        strictSpan.textContent = "(Strict)"; strictSpan.style.fontSize = "12px"; strictSpan.style.marginLeft = "4px";
+        btn.appendChild(strictSpan);
+      }
+    }
+  };
+
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const isHidden = menu.classList.contains("hidden");
+    document.querySelectorAll('.color-picker-menu').forEach(m => m.classList.add('hidden'));
+    if (isHidden) menu.classList.remove("hidden");
+  });
+
+  icons.forEach(icon => {
+    icon.addEventListener("click", e => {
+      e.stopPropagation();
+      const col = icon.dataset.color;
+      if (stateObj.selected.includes(col)) {
+        stateObj.selected = stateObj.selected.filter(c => c !== col);
+        icon.classList.remove("active");
+      } else {
+        stateObj.selected.push(col);
+        icon.classList.add("active");
+      }
+      updateBtnText(); onChangeCallback();
+    });
+  });
+
+  strictBox.addEventListener("change", e => {
+    stateObj.strict = e.target.checked;
+    updateBtnText(); onChangeCallback();
+  });
+  
+  menu.addEventListener("click", e => e.stopPropagation());
+}
+
+function checkCollectionFilters() {
+  const q = $("localSearch").value, set=$("filterSet").value, rarity=$("filterRarity").value, type=$("filterType").value, year=$("filterYear").value;
+  const c = localColors.selected.length > 0 || localColors.strict;
+  const hasFilter = (q || set || rarity || type || year || c);
+  $("clearCollectionFilters").classList.toggle("hidden", !hasFilter);
+}
+
+function checkDetailFilters() {
+  const q = $("detailSearch").value, set=$("detailFilterSet").value, rarity=$("detailFilterRarity").value, type=$("detailFilterType").value, year=$("detailFilterYear").value;
+  const c = detailColors.selected.length > 0 || detailColors.strict;
+  const hasFilter = (q || set || rarity || type || year || c);
+  $("clearDetailFilters").classList.toggle("hidden", !hasFilter);
+}
+
+initColorPicker("collectionColorBtn", "collectionColorMenu", localColors, () => { renderArchive(); checkCollectionFilters(); });
+initColorPicker("detailColorBtn", "detailColorMenu", detailColors, () => { renderDetailCollection(); checkDetailFilters(); });
+initColorPicker("apiColorBtn", "apiColorMenu", apiColors, () => { });
+
+document.addEventListener("click", () => {
+  document.querySelectorAll('.color-picker-menu').forEach(m => m.classList.add('hidden'));
+});
+
+function blobObjectURL(blob){return blob?URL.createObjectURL(blob):"";}
+
+function filterAndGroupCards(cardsList, { q, set, rarity, type, year, colorState, sort, qtySelector }) {
+  const selectedColors = colorState.selected, isStrict = colorState.strict, actualColors = selectedColors.filter(c => c !== "C");
+
+  let filtered = cardsList.filter(c => {
+    if(q && !c.name.toLowerCase().includes(q)) return false;
+    if(set && c.set !== set) return false;
+    if(rarity && c.rarity !== rarity) return false;
+    if(type && !(c.type_line||"").toLowerCase().includes(type)) return false;
+    if(year && !(c.released_at||"").startsWith(year)) return false;
+
+    if(selectedColors.length > 0) {
+      const ci = c.color_identity || [];
+      if (isStrict) {
+        if (actualColors.length === 0) { if (ci.length > 0) return false; } 
+        else {
+          if (!actualColors.every(col => ci.includes(col))) return false;
+          if (!ci.every(col => actualColors.includes(col))) return false;
+        }
+      } else {
+        if (actualColors.length === 0) { if (ci.length > 0) return false; } 
+        else { if (!actualColors.every(col => ci.includes(col))) return false; }
+      }
+    }
+    return true;
+  });
+
+  const groupsMap = new Map();
+  for (const c of filtered) {
+    if (!groupsMap.has(c.name)) { groupsMap.set(c.name, { name: c.name, printings: [], totalQuantity: 0 }); }
+    const g = groupsMap.get(c.name);
+    g.printings.push(c);
+    g.totalQuantity += (Number(qtySelector(c)) || 0);
+  }
+  let groups = Array.from(groupsMap.values());
+
+  for (const g of groups) {
+    g.printings.sort((a,b) => new Date(b.archivedAt || 0) - new Date(a.archivedAt || 0));
+    g.displayCard = g.printings[0];
+  }
+
+  groups.sort((a,b)=>
+    sort==="quantity" ? (b.totalQuantity - a.totalQuantity) :
+    sort==="set" ? ((a.displayCard.set_name||"").localeCompare(b.displayCard.set_name||"")) :
+    sort==="rarity" ? ((a.displayCard.rarity||"").localeCompare(b.displayCard.rarity||"")) :
+    sort==="price" ? ((parseFloat(b.displayCard.prices?.[statsCurrency])||0) - (parseFloat(a.displayCard.prices?.[statsCurrency])||0)) :
+    a.name.localeCompare(b.name)
+  );
+  return groups;
+}
+
+function renderArchive(){
+  const groups = filterAndGroupCards(allCards, {
+    q: $("localSearch").value.trim().toLowerCase(),
+    set: $("filterSet").value,
+    rarity: $("filterRarity").value,
+    type: $("filterType").value.trim().toLowerCase(),
+    year: $("filterYear").value.trim(),
+    colorState: localColors,
+    sort: $("sort").value,
+    qtySelector: c => c.quantity
+  });
+  
+  const root=$("collectionCards");root.replaceChildren();
+  for(const g of groups){
+    const c = g.displayCard;
+    const el=document.createElement("article");el.className="card";el.tabIndex=0;el.setAttribute("role","button");
+    const img=document.createElement("img");img.alt=c.name;img.loading="lazy";
+    if(c.imageBlob){const url=blobObjectURL(c.imageBlob);img.src=url;img.addEventListener("load",()=>URL.revokeObjectURL(url),{once:true});}
+    else if(imageUrl(c))img.src=imageUrl(c);
+    const name=document.createElement("div");name.className="name";name.textContent=g.name;
+    const sub=document.createElement("div");sub.className="sub";
+    
+    if (g.printings.length > 1) { sub.textContent = `${g.printings.length} versions matching filter\n` + [c.set_name||c.set,(c.collector_number?"#"+c.collector_number:""),c.rarity].filter(Boolean).join(" · "); } 
+    else { sub.textContent = [c.set_name||c.set,(c.collector_number?"#"+c.collector_number:""),c.rarity].filter(Boolean).join(" · "); }
+
+    const qty=document.createElement("div");qty.className="qty";
+    qty.textContent = g.printings.length > 1
+      ? `Owned: ${g.totalQuantity} • Unique ${g.printings.length}`
+      : `Owned: ${g.totalQuantity}`;
+
+    el.append(img,name,sub,qty);
+
+    el.addEventListener("click",()=>openInspector(g, "archive"));
+    root.append(el);
+  }
+
+  $("emptyCollection").classList.toggle("hidden",groups.length>0);
+  const totalCopies = groups.reduce((n,g)=>n+g.totalQuantity,0);
+  $("collectionCount").textContent=`Showing ${groups.length} unique cards · ${totalCopies.toLocaleString()} copies`;
+  updateSetFilter();
+}
+
+function updateSetFilter(){
+  const sel=$("filterSet"),value=sel.value,sets=[...new Map(allCards.map(c=>[c.set,c.set_name||c.set])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  sel.replaceChildren(new Option("All sets",""));for(const [code,name] of sets)sel.add(new Option(name,code));sel.value=value;
+}
+
+$("clearCollectionFilters").addEventListener("click", () => {
+  $("localSearch").value = ""; $("filterSet").value = ""; $("filterRarity").value = ""; $("filterType").value = ""; $("filterYear").value = "";
+  localColors.selected = []; localColors.strict = false;
+  $("collectionColorBtn").textContent = "All colours";
+  document.querySelectorAll("#collectionColorMenu .color-icon").forEach(i => i.classList.remove("active"));
+  $("collectionColorStrict").checked = false;
+  $("clearCollectionFilters").classList.add("hidden");
+  renderArchive();
+  $("localSearch").focus();
+});
+
+function renderCollectionsOverview() {
+  const root = $("collectionsGrid");
+  root.replaceChildren();
+
+  const sortedCollections = [...allCollections].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+  for (const coll of sortedCollections) {
+    const cardsInColl = allCards.filter(c => (Number(c.collections?.[coll.id]) || 0) > 0);
+    const topCards = [...cardsInColl]
+      .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+      .slice(0, 4);
+
+    const totalCopies = cardsInColl.reduce((sum, c) => sum + (Number(c.collections?.[coll.id]) || 0), 0);
+
+    const tile = document.createElement("article");
+    tile.className = "card";
+    tile.tabIndex = 0;
+    tile.setAttribute("role", "button");
+
+    const thumbGrid = document.createElement("div");
+    thumbGrid.className = "coll-thumb-grid";
+
+    for (let i = 0; i < 4; i++) {
+      const cell = document.createElement("div");
+      cell.className = "coll-thumb-cell";
+      const card = topCards[i];
+      if (card) {
+        const img = document.createElement("img");
+        img.alt = card.name;
+        img.loading = "lazy";
+        if (card.imageBlob) {
+          const url = blobObjectURL(card.imageBlob);
+          img.src = url;
+          img.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+        } else if (imageUrl(card)) {
+          img.src = imageUrl(card);
+        }
+        cell.appendChild(img);
+      }
+      thumbGrid.appendChild(cell);
+    }
+
+    const title = document.createElement("div");
+    title.className = "name";
+    title.textContent = coll.name;
+
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = coll.description || "No description";
+
+    const countEl = document.createElement("div");
+    countEl.className = "qty";
+    countEl.textContent = `${cardsInColl.length} printings · ${totalCopies} copies`;
+
+    tile.append(thumbGrid, title, sub, countEl);
+    tile.addEventListener("click", () => openCollectionDetail(coll.id));
+    root.appendChild(tile);
+  }
+
+  const createTile = document.createElement("article");
+  createTile.className = "card";
+  createTile.tabIndex = 0;
+  createTile.setAttribute("role", "button");
+
+  const plusBox = document.createElement("div");
+  plusBox.className = "coll-create-box";
+  plusBox.textContent = "+";
+
+  const createTitle = document.createElement("div");
+  createTitle.className = "name";
+  createTitle.textContent = "Create new collection";
+
+  const createSub = document.createElement("div");
+  createSub.className = "sub";
+  createSub.textContent = "Add a custom deck or binder";
+
+  const createSpacer = document.createElement("div");
+  createSpacer.className = "qty";
+  createSpacer.textContent = "New";
+
+  createTile.append(plusBox, createTitle, createSub, createSpacer);
+  createTile.addEventListener("click", () => openCollectionFormModal("create"));
+  root.appendChild(createTile);
+}
+
+function openCollectionFormModal(mode) {
+  collectionFormMode = mode;
+  const activeColl = allCollections.find(c => c.id === activeCollectionId);
+  if (mode === "rename" && activeColl) {
+    $("collFormTitle").textContent = "Rename collection";
+    $("collFormSubmit").textContent = "Save changes";
+    $("collFormName").value = activeColl.name || "";
+    $("collFormDesc").value = (activeColl.description || "").slice(0, 25);
+  } else {
+    $("collFormTitle").textContent = "Create new collection";
+    $("collFormSubmit").textContent = "Create collection";
+    $("collFormName").value = "";
+    $("collFormDesc").value = "";
+  }
+  $("collFormDescCount").textContent = `${$("collFormDesc").value.length} / 25`;
+  $("collectionFormModal").classList.remove("hidden");
+  $("collFormName").focus();
+}
+
+function closeCollectionFormModal() {
+  $("collectionFormModal").classList.add("hidden");
+}
+
+$("collFormDesc").addEventListener("input", () => {
+  if ($("collFormDesc").value.length > 25) {
+    $("collFormDesc").value = $("collFormDesc").value.slice(0, 25);
+  }
+  $("collFormDescCount").textContent = `${$("collFormDesc").value.length} / 25`;
+});
+
+$("collFormCancel").addEventListener("click", closeCollectionFormModal);
+$("collectionFormModal").addEventListener("click", e => {
+  if (e.target === $("collectionFormModal")) closeCollectionFormModal();
+});
+
+$("collFormSubmit").addEventListener("click", async () => {
+  const name = $("collFormName").value.trim();
+  const description = $("collFormDesc").value.trim().slice(0, 25);
+  if (!name) {
+    status("Enter a collection name.", "error");
+    $("collFormName").focus();
+    return;
+  }
+
+  if (collectionFormMode === "rename" && activeCollectionId) {
+    const existing = allCollections.find(c => c.id === activeCollectionId);
+    if (existing) {
+      existing.name = name;
+      existing.description = description;
+      existing.updatedAt = new Date().toISOString();
+      await putCollection(existing);
+      closeCollectionFormModal();
+      await refresh();
+      openCollectionDetail(existing.id);
+      status("Collection updated.", "good");
+    }
+  } else {
+    const newId = "coll_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    const newColl = {
+      id: newId,
+      name,
+      description,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    await putCollection(newColl);
+    closeCollectionFormModal();
+    await refresh();
+    openCollectionDetail(newId);
+    status(`Created collection "${name}".`, "good");
+  }
+});
+
+function openCollectionDetail(collId) {
+  const coll = allCollections.find(c => c.id === collId);
+  if (!coll) {
+    activateTab("collections");
+    return;
+  }
+  activeCollectionId = collId;
+  isSelectingForCollection = false;
+  pendingSelection.clear();
+  updateSelectionModeUI();
+
+  document.querySelectorAll("main>section").forEach(s => s.classList.toggle("hidden", s.id !== "collectionDetail"));
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === "collections"));
+
+  renderDetailCollection();
+}
+
+function updateSelectionModeUI() {
+  $("detailAddBanner").classList.toggle("hidden", !isSelectingForCollection);
+  $("floatingSelectBar").classList.toggle("hidden", !isSelectingForCollection);
+  $("detailAddCardsBtn").classList.toggle("hidden", isSelectingForCollection);
+  const totalSelected = Array.from(pendingSelection.values()).reduce((s, n) => s + n, 0);
+  $("floatingSelectCount").textContent = `${totalSelected} selected`;
+}
+
+function updateDetailSetFilter(sourceCards) {
+  const sel = $("detailFilterSet"), value = sel.value;
+  const sets = [...new Map(sourceCards.map(c => [c.set, c.set_name || c.set])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  sel.replaceChildren(new Option("All sets", ""));
+  for (const [code, name] of sets) sel.add(new Option(name, code));
+  sel.value = value;
+}
+
+function getPendingSelectedForGroup(printings) {
+  return printings.reduce((sum, p) => sum + (pendingSelection.get(p.id) || 0), 0);
+}
+
+function quickSelectOneForGroup(printings) {
+  for (const p of printings) {
+    const rem = getRemainingCopies(p);
+    const alreadyPicked = pendingSelection.get(p.id) || 0;
+    if (alreadyPicked < rem) {
+      pendingSelection.set(p.id, alreadyPicked + 1);
+      updateSelectionModeUI();
+      renderDetailCollection();
+      return;
+    }
+  }
+}
+
+function renderDetailCollection() {
+  const coll = allCollections.find(c => c.id === activeCollectionId);
+  if (!coll) return;
+
+  $("detailCollName").textContent = coll.name;
+  $("detailCollDesc").textContent = coll.description || "";
+  $("detailAddTargetName").textContent = coll.name;
+
+  const baseCards = isSelectingForCollection
+    ? allCards
+    : allCards.filter(c => (Number(c.collections?.[coll.id]) || 0) > 0);
+
+  const groups = filterAndGroupCards(baseCards, {
+    q: $("detailSearch").value.trim().toLowerCase(),
+    set: $("detailFilterSet").value,
+    rarity: $("detailFilterRarity").value,
+    type: $("detailFilterType").value.trim().toLowerCase(),
+    year: $("detailFilterYear").value.trim(),
+    colorState: detailColors,
+    sort: $("detailSort").value,
+    qtySelector: c => isSelectingForCollection ? c.quantity : (Number(c.collections?.[coll.id]) || 0)
+  });
+
+  const root = $("detailCollectionCards");
+  root.replaceChildren();
+
+  for (const g of groups) {
+    const c = g.displayCard;
+    const selectedQty = isSelectingForCollection ? getPendingSelectedForGroup(g.printings) : 0;
+
+    const el = document.createElement("article");
+    el.className = "card" + (selectedQty > 0 ? " selected-tile" : "");
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+
+    const img = document.createElement("img");
+    img.alt = c.name;
+    img.loading = "lazy";
+    if (c.imageBlob) {
+      const url = blobObjectURL(c.imageBlob);
+      img.src = url;
+      img.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+    } else if (imageUrl(c)) {
+      img.src = imageUrl(c);
+    }
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = g.name;
+
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    if (g.printings.length > 1) {
+      sub.textContent = `${g.printings.length} versions matching filter\n` + [c.set_name || c.set, (c.collector_number ? "#" + c.collector_number : ""), c.rarity].filter(Boolean).join(" · ");
+    } else {
+      sub.textContent = [c.set_name || c.set, (c.collector_number ? "#" + c.collector_number : ""), c.rarity].filter(Boolean).join(" · ");
+    }
+
+    el.append(img, name, sub);
+
+    if (isSelectingForCollection) {
+      const qty = document.createElement("div");
+      qty.className = "qty";
+      qty.textContent = g.printings.length > 1
+        ? `Owned: ${g.totalQuantity} • Unique ${g.printings.length}`
+        : `Owned: ${g.totalQuantity}`;
+      el.append(qty);
+
+      if (selectedQty > 0) {
+        const selBadge = document.createElement("div");
+        selBadge.className = "selected-badge";
+        selBadge.textContent = `Selected: ${selectedQty}`;
+        el.append(selBadge);
+      }
+
+      const footer = document.createElement("div");
+      footer.className = "card-tile-footer";
+
+      const pickBtn = document.createElement("button");
+      pickBtn.type = "button";
+      pickBtn.className = "primary quick-add-btn";
+      pickBtn.textContent = "+1";
+      pickBtn.title = "Select 1 copy to add to collection";
+      pickBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        quickSelectOneForGroup(g.printings);
+      });
+      footer.append(pickBtn);
+      el.append(footer);
+
+      el.addEventListener("click", () => openInspector(g, "selectForCollection"));
+    } else {
+      const qty = document.createElement("div");
+      qty.className = "qty";
+      qty.textContent = g.printings.length > 1
+        ? `In collection: ${g.totalQuantity} • Unique ${g.printings.length}`
+        : `In collection: ${g.totalQuantity}`;
+      el.append(qty);
+
+      const badgeData = getGroupCollectionBadgeData(g.printings);
+      if (badgeData) {
+        const badge = document.createElement("div");
+        badge.className = "coll-badge";
+        badge.textContent = badgeData.label;
+        badge.dataset.tooltip = badgeData.tooltip;
+        el.append(badge);
+      }
+
+      el.addEventListener("click", () => openInspector(g, "collectionDetail"));
+    }
+
+    root.appendChild(el);
+  }
+
+  $("emptyDetailCollection").classList.toggle("hidden", groups.length > 0);
+  $("emptyDetailCollection").textContent = isSelectingForCollection
+    ? "No matching cards found in your Archive."
+    : "This collection has no cards yet. Click “+ Add cards” to assign cards from your Archive.";
+
+  const totalCopies = groups.reduce((n, g) => n + g.totalQuantity, 0);
+  $("detailCollectionCount").textContent = isSelectingForCollection
+    ? `Showing ${groups.length} unique archive cards · ${totalCopies.toLocaleString()} copies`
+    : `Showing ${groups.length} unique cards · ${totalCopies.toLocaleString()} copies in collection`;
+
+  updateDetailSetFilter(baseCards);
+}
+
+$("clearDetailFilters").addEventListener("click", () => {
+  $("detailSearch").value = ""; $("detailFilterSet").value = ""; $("detailFilterRarity").value = ""; $("detailFilterType").value = ""; $("detailFilterYear").value = "";
+  detailColors.selected = []; detailColors.strict = false;
+  $("detailColorBtn").textContent = "All colours";
+  document.querySelectorAll("#detailColorMenu .color-icon").forEach(i => i.classList.remove("active"));
+  $("detailColorStrict").checked = false;
+  $("clearDetailFilters").classList.add("hidden");
+  renderDetailCollection();
+  $("detailSearch").focus();
+});
+
+$("detailBackBtn").addEventListener("click", () => {
+  isSelectingForCollection = false;
+  pendingSelection.clear();
+  activeCollectionId = null;
+  activateTab("collections");
+});
+
+$("detailAddCardsBtn").addEventListener("click", () => {
+  isSelectingForCollection = true;
+  pendingSelection.clear();
+  updateSelectionModeUI();
+  renderDetailCollection();
+});
+
+$("detailRenameBtn").addEventListener("click", () => {
+  openCollectionFormModal("rename");
+});
+
+$("detailDeleteBtn").addEventListener("click", async () => {
+  const coll = allCollections.find(c => c.id === activeCollectionId);
+  if (!coll) return;
+  if (!confirm(`Delete collection "${coll.name}"?\nCards will remain in your Archive.`)) return;
+
+  for (const card of allCards) {
+    if (card.collections && Object.prototype.hasOwnProperty.call(card.collections, coll.id)) {
+      delete card.collections[coll.id];
+      await putCard(card);
+    }
+  }
+  await deleteCollectionRecord(coll.id);
+  activeCollectionId = null;
+  isSelectingForCollection = false;
+  pendingSelection.clear();
+  await refresh();
+  activateTab("collections");
+  status(`Deleted collection "${coll.name}".`, "good");
+});
+
+$("floatingCancelBtn").addEventListener("click", () => {
+  isSelectingForCollection = false;
+  pendingSelection.clear();
+  updateSelectionModeUI();
+  renderDetailCollection();
+});
+
+$("floatingSelectAllBtn").addEventListener("click", () => {
+  const coll = allCollections.find(c => c.id === activeCollectionId);
+  if (!coll) return;
+  const groups = filterAndGroupCards(allCards, {
+    q: $("detailSearch").value.trim().toLowerCase(),
+    set: $("detailFilterSet").value,
+    rarity: $("detailFilterRarity").value,
+    type: $("detailFilterType").value.trim().toLowerCase(),
+    year: $("detailFilterYear").value.trim(),
+    colorState: detailColors,
+    sort: $("detailSort").value,
+    qtySelector: c => c.quantity
+  });
+  
+  let addedTotal = 0;
+  for (const g of groups) {
+    for (const p of g.printings) {
+      const rem = getRemainingCopies(p);
+      const alreadyPicked = pendingSelection.get(p.id) || 0;
+      if (rem > alreadyPicked) {
+        pendingSelection.set(p.id, rem);
+        addedTotal += (rem - alreadyPicked);
+      }
+    }
+  }
+  
+  if (addedTotal > 0) {
+    updateSelectionModeUI();
+    renderDetailCollection();
+    status(`Selected ${addedTotal} available copies matching your filter.`, "good");
+  } else {
+    status("No additional available copies matching this filter.", "error");
+  }
+});
+
+$("floatingApplyBtn").addEventListener("click", () => {
+  openSelectionReviewModal();
+});
+
+function openSelectionReviewModal() {
+  renderSelectionReviewGrid();
+  $("selectionModal").classList.remove("hidden");
+}
+
+function closeSelectionReviewModal() {
+  $("selectionModal").classList.add("hidden");
+}
+
+function renderSelectionReviewGrid() {
+  const root = $("selectionCardsGrid");
+  root.replaceChildren();
+
+  const selectedCards = [];
+  for (const [printingId, selQty] of pendingSelection.entries()) {
+    if (selQty > 0) {
+      const card = allCards.find(c => c.id === printingId);
+      if (card) selectedCards.push({ card, selQty });
+    }
+  }
+
+  const groupsMap = new Map();
+  for (const item of selectedCards) {
+    const name = item.card.name;
+    if (!groupsMap.has(name)) {
+      groupsMap.set(name, { name, items: [], totalSelected: 0 });
+    }
+    const g = groupsMap.get(name);
+    g.items.push(item);
+    g.totalSelected += item.selQty;
+  }
+
+  const groups = Array.from(groupsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  $("emptySelectionMsg").classList.toggle("hidden", groups.length > 0);
+
+  for (const g of groups) {
+    const c = g.items[0].card;
+    const tile = document.createElement("article");
+    tile.className = "card";
+    tile.tabIndex = 0;
+    tile.setAttribute("role", "button");
+
+    const img = document.createElement("img");
+    img.alt = c.name;
+    img.loading = "lazy";
+    if (c.imageBlob) {
+      const url = blobObjectURL(c.imageBlob);
+      img.src = url;
+      img.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+    } else if (imageUrl(c)) {
+      img.src = imageUrl(c);
+    }
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = g.name;
+
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = g.items.length > 1
+      ? `${g.items.length} versions selected\n` + [c.set_name || c.set, (c.collector_number ? "#" + c.collector_number : ""), c.rarity].filter(Boolean).join(" · ")
+      : [c.set_name || c.set, (c.collector_number ? "#" + c.collector_number : ""), c.rarity].filter(Boolean).join(" · ");
+
+    const qty = document.createElement("div");
+    qty.className = "qty";
+    qty.textContent = g.items.length > 1
+      ? `Selected: ${g.totalSelected} • Unique ${g.items.length}`
+      : `Selected: ${g.totalSelected}`;
+
+    tile.append(img, name, sub, qty);
+    tile.addEventListener("click", () => openRemoveSelectionPrompt(g));
+    root.appendChild(tile);
+  }
+}
+
+function openRemoveSelectionPrompt(group) {
+  pendingRemoveSelectionGroup = group;
+  $("removeSelCardName").textContent = `${group.name} (${group.totalSelected} selected)`;
+  $("removeSelModal").classList.remove("hidden");
+}
+
+function closeRemoveSelectionPrompt() {
+  $("removeSelModal").classList.add("hidden");
+  pendingRemoveSelectionGroup = null;
+}
+
+$("removeSelYes").addEventListener("click", () => {
+  if (pendingRemoveSelectionGroup) {
+    for (const item of pendingRemoveSelectionGroup.items) {
+      pendingSelection.delete(item.card.id);
+    }
+    updateSelectionModeUI();
+    renderDetailCollection();
+    renderSelectionReviewGrid();
+  }
+  closeRemoveSelectionPrompt();
+});
+
+$("removeSelCancel").addEventListener("click", closeRemoveSelectionPrompt);
+$("removeSelModal").addEventListener("click", e => {
+  if (e.target === $("removeSelModal")) closeRemoveSelectionPrompt();
+});
+
+$("selectionGridColumns").addEventListener("change", () => {
+  document.documentElement.style.setProperty("--sel-grid-cols", $("selectionGridColumns").value);
+});
+document.documentElement.style.setProperty("--sel-grid-cols", $("selectionGridColumns").value);
+
+$("selectionModalBack").addEventListener("click", closeSelectionReviewModal);
+$("selectionModal").addEventListener("click", e => {
+  if (e.target === $("selectionModal")) closeSelectionReviewModal();
+});
+
+$("selectionModalApply").addEventListener("click", async () => {
+  const coll = allCollections.find(c => c.id === activeCollectionId);
+  if (!coll) return;
+
+  let addedTotal = 0;
+  for (const [printingId, addQty] of pendingSelection.entries()) {
+    if (addQty <= 0) continue;
+    const card = await getCard(printingId);
+    if (!card) continue;
+    const rem = getRemainingCopies(card);
+    const actualAdd = Math.min(addQty, rem);
+    if (actualAdd <= 0) continue;
+
+    if (!card.collections || typeof card.collections !== "object") {
+      card.collections = {};
+    }
+    card.collections[coll.id] = (Number(card.collections[coll.id]) || 0) + actualAdd;
+    card.updatedAt = new Date().toISOString();
+    await putCard(card);
+    addedTotal += actualAdd;
+  }
+
+  closeSelectionReviewModal();
+  isSelectingForCollection = false;
+  pendingSelection.clear();
+  updateSelectionModeUI();
+  await refresh();
+  renderDetailCollection();
+  status(`Added ${addedTotal} card${addedTotal === 1 ? "" : "s"} to "${coll.name}".`, "good");
+});
+
+function openInspector(data, source="archive") {
+  inspectingSource = source;
+  const printings = (source === "archive" || source === "collectionDetail" || source === "selectForCollection")
+    ? data.printings
+    : [data];
+
+  inspectObjectUrls.forEach(URL.revokeObjectURL); inspectObjectUrls = [];
+  if (carouselObserver) carouselObserver.disconnect();
+  
+  const carousel = $("inspectCarousel"); carousel.replaceChildren();
+
+  carouselObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const index = parseInt(entry.target.dataset.index, 10);
+        updateInspectorSidebar(printings[index], source);
+        const total = printings.length;
+        $("inspectImageIndicator").textContent = `${index + 1} of ${total} version${total > 1 ? 's' : ''}`;
+      }
+    });
+  }, { root: carousel, threshold: 0.5 });
+
+  printings.forEach((card, i) => {
+    const wrap = document.createElement("div"); wrap.className = "inspect-carousel-item"; wrap.dataset.index = i;
+    const img = document.createElement("img"); img.className = "inspect-image"; img.alt = card.name;
+    const saved = allCards.find(x => x.id === card.id);
+    let imgSrc = "";
+    if (saved && saved.imageBlob) { imgSrc = blobObjectURL(saved.imageBlob); inspectObjectUrls.push(imgSrc); } 
+    else { imgSrc = largeImageUrl(card); }
+    img.src = imgSrc || "";
+    wrap.appendChild(img); carousel.appendChild(wrap); carouselObserver.observe(wrap);
+  });
+
+  $("inspectImageIndicator").classList.toggle("hidden", printings.length <= 1);
+  $("inspectModal").classList.remove("hidden");
+  updateInspectorSidebar(printings[0], source);
+  $("inspectImageIndicator").textContent = `1 of ${printings.length} version${printings.length > 1 ? 's' : ''}`;
+}
+
+function getInspectorMaxAllowed(card) {
+  if (!card) return 99999;
+  const saved = allCards.find(x => x.id === card.id) || card;
+  if (inspectingSource === "collectionDetail") {
+    const currentInColl = Number(saved.collections?.[activeCollectionId]) || 0;
+    return currentInColl + getRemainingCopies(saved);
+  }
+  if (inspectingSource === "selectForCollection") {
+    return getRemainingCopies(saved);
+  }
+  return 99999;
+}
+
+function updateInspectorSidebar(card, source) {
+  currentInspectorPrinting = card;
+  const saved = allCards.find(x => x.id === card.id) || null;
+
+  $("inspectName").textContent = card.name || "Unknown card";
+  $("inspectMeta").textContent = [card.mana_cost, card.type_line, card.set_name||card.set, card.collector_number?"#"+card.collector_number:"", card.rarity].filter(Boolean).join(" · ");
+  $("inspectPrice").textContent = priceText(card) ? "Reference price: " + priceText(card) : "";
+  $("inspectRules").textContent = card.oracle_text || (card.card_faces || []).map(f => f.oracle_text || "").filter(Boolean).join("\n\n") || "No rules text available.";
+  $("inspectFlavor").textContent = card.flavor_text || "";
+  $("inspectScryfall").href = card.scryfall_uri || "https://scryfall.com";
+
+  const badgeTarget = saved || card;
+  const badgeData = getCardCollectionBadgeData(badgeTarget);
+  const statusEl = $("inspectCollStatus");
+  if (badgeData) {
+    statusEl.textContent = badgeData.label;
+    statusEl.dataset.tooltip = badgeData.tooltip;
+    statusEl.classList.remove("hidden");
+  } else {
+    statusEl.textContent = "";
+    delete statusEl.dataset.tooltip;
+    statusEl.classList.add("hidden");
+  }
+
+  if (source === "collectionDetail") {
+    const inCollQty = Number(saved?.collections?.[activeCollectionId]) || 0;
+    $("inspectQtyLabel").textContent = "Copies in this collection (Owned: " + (saved?.quantity || 0) + ")";
+    $("inspectQuantity").value = inCollQty;
+    $("inspectHint").textContent = "Set quantity to zero or click “Remove from collection” to remove this card from the collection.";
+    $("inspectSave").textContent = "Save quantity";
+    $("inspectDelete").textContent = "Remove from collection";
+    $("inspectDelete").classList.remove("hidden");
+  } else if (source === "selectForCollection") {
+    const selQty = pendingSelection.get(card.id) || 0;
+    $("inspectQtyLabel").textContent = "Copies to select (Owned: " + (saved?.quantity || 0) + ")";
+    $("inspectQuantity").value = selQty;
+    $("inspectHint").textContent = "Choose how many available copies of this printing to include in your selection.";
+    $("inspectSave").textContent = "Update selection";
+    $("inspectDelete").classList.add("hidden");
+  } else {
+    $("inspectQtyLabel").textContent = "Copies owned (This version)";
+    $("inspectQuantity").value = saved ? saved.quantity : 1;
+    $("inspectHint").textContent = saved ? "Set quantity to zero to remove this printing and its locally stored image." : "This printing is not in your archive yet. Save it to download and store its image for offline use.";
+    $("inspectSave").textContent = saved ? "Save quantity" : "Add to archive";
+    $("inspectDelete").textContent = "Delete printing";
+    $("inspectDelete").classList.toggle("hidden", !saved);
+  }
+}
+
+function closeInspector(){
+  hideCollTooltip();
+  $("inspectModal").classList.add("hidden");
+  $("inspectCarousel").replaceChildren();
+  inspectObjectUrls.forEach(URL.revokeObjectURL); inspectObjectUrls = [];
+  if (carouselObserver) carouselObserver.disconnect();
+  currentInspectorPrinting = null;
+}
+
+function trimExcessCollectionAssignments(card) {
+  if (!card.collections || typeof card.collections !== "object") return;
+  const owned = Number(card.quantity) || 0;
+  if (owned <= 0) {
+    card.collections = {};
+    return;
+  }
+  let assigned = getAssignedTotal(card);
+  if (assigned <= owned) return;
+  let excess = assigned - owned;
+  for (const collId of Object.keys(card.collections)) {
+    if (excess <= 0) break;
+    const cur = Number(card.collections[collId]) || 0;
+    if (cur <= excess) {
+      excess -= cur;
+      delete card.collections[collId];
+    } else {
+      card.collections[collId] = cur - excess;
+      excess = 0;
+    }
+  }
+}
+
+async function saveInspector(){
+  if(!currentInspectorPrinting)return;
+  const qty=Number($("inspectQuantity").value);
+
+  if (inspectingSource === "collectionDetail") {
+    const maxAllowed = getInspectorMaxAllowed(currentInspectorPrinting);
+    if (!Number.isInteger(qty) || qty < 0 || qty > maxAllowed) {
+      status(`Enter a whole number between 0 and ${maxAllowed}.`, "error");
+      return;
+    }
+    const existing = await getCard(currentInspectorPrinting.id);
+    if (!existing) { closeInspector(); return; }
+    if (!existing.collections || typeof existing.collections !== "object") existing.collections = {};
+    if (qty === 0) {
+      delete existing.collections[activeCollectionId];
+      status("Removed from collection.", "good");
+    } else {
+      existing.collections[activeCollectionId] = qty;
+      status("Collection quantity saved.", "good");
+    }
+    existing.updatedAt = new Date().toISOString();
+    await putCard(existing);
+    closeInspector();
+    await refresh();
+    renderDetailCollection();
+    return;
+  }
+
+  if (inspectingSource === "selectForCollection") {
+    const maxAllowed = getInspectorMaxAllowed(currentInspectorPrinting);
+    if (!Number.isInteger(qty) || qty < 0 || qty > maxAllowed) {
+      status(`Enter a whole number between 0 and ${maxAllowed}.`, "error");
+      return;
+    }
+    if (qty === 0) {
+      pendingSelection.delete(currentInspectorPrinting.id);
+    } else {
+      pendingSelection.set(currentInspectorPrinting.id, qty);
+    }
+    updateSelectionModeUI();
+    closeInspector();
+    renderDetailCollection();
+    return;
+  }
+
+  if(!Number.isInteger(qty)||qty<0||qty>99999){status("Enter a whole number between 0 and 99,999.","error");return;}
+  const btn=$("inspectSave");btn.disabled=true;
+  try{
+    const existing=await getCard(currentInspectorPrinting.id);
+    if(qty===0){
+      if(existing){await deleteCard(currentInspectorPrinting.id);status("Deleted.","good");}
+      closeInspector();await refresh();return;
+    }
+    if(existing){
+      existing.quantity=qty;
+      trimExcessCollectionAssignments(existing);
+      existing.updatedAt=new Date().toISOString();
+      await putCard(existing);
+      closeInspector();await refresh();status("Quantity saved.","good");
+    }else{
+      const record={...currentInspectorPrinting,quantity:qty,collections:{},imageBlob:null,archivedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+      await putCard(record); 
+      closeInspector();await refresh();
+      downloadImage(largeImageUrl(record)||imageUrl(record)).then(async imageBlob=>{
+        const latest=await getCard(record.id);
+        if(!latest)return; 
+        if(imageBlob){latest.imageBlob=imageBlob;await putCard(latest);await refresh();}
+      });
+    }
+  }catch(e){statusError("Failed to save card", e);}
+  finally{btn.disabled=false;}
+}
+
+async function deleteInspectorCard(){
+  if(!currentInspectorPrinting)return;
+  const saved=await getCard(currentInspectorPrinting.id);
+  if(!saved)return;
+
+  if (inspectingSource === "collectionDetail") {
+    if (saved.collections && Object.prototype.hasOwnProperty.call(saved.collections, activeCollectionId)) {
+      delete saved.collections[activeCollectionId];
+      saved.updatedAt = new Date().toISOString();
+      await putCard(saved);
+    }
+    closeInspector();
+    await refresh();
+    renderDetailCollection();
+    status("Removed card from collection.", "good");
+    return;
+  }
+
+  if(confirm(`Delete ${saved.name}?\nthis will also remove this card from all collections`)){
+    await deleteCard(saved.id);
+    closeInspector();
+    await refresh();
+    status("Deleted card from archive and all collections.", "good");
+  }
+}
+
+async function refresh(){
+  allCards = await getAll();
+  allCollections = await getAllCollections();
+  renderArchive();
+  renderCollectionsOverview();
+  renderStats();
+  updateApiResultOwnership();
+  if (!$("collectionDetail").classList.contains("hidden") && activeCollectionId) {
+    renderDetailCollection();
+  }
+}
+
+function renderTopCards(cards, containerId) {
+  const root = $(containerId);
+  root.replaceChildren();
+  for(const c of cards) {
+    const el=document.createElement("article"); el.className="card"; el.tabIndex=0; el.setAttribute("role","button");
+    const img=document.createElement("img"); img.alt=c.name; img.loading="lazy";
+    if(c.imageBlob) {
+        const url=blobObjectURL(c.imageBlob); img.src=url;
+        img.addEventListener("load",()=>URL.revokeObjectURL(url),{once:true});
+    } else if(imageUrl(c)) img.src=imageUrl(c);
+    const name=document.createElement("div"); name.className="name"; name.textContent=c.name;
+    const sub=document.createElement("div"); sub.className="sub";
+    sub.textContent = c.set_name + " · " + c.rarity + "\n" + priceText(c, statsCurrency);
+    const qty=document.createElement("div"); qty.className="qty"; qty.textContent="Owned: " + (c.quantity||0);
+    el.append(img,name,sub,qty);
+    el.addEventListener("click",()=>openInspector(c, "stats"));
+    root.append(el);
+  }
+}
+
+function renderStatList(containerId, items) {
+   const root = $(containerId); root.replaceChildren();
+   const totalCopies = allCards.reduce((n,c)=>n+(Number(c.quantity)||0),0);
+   for(const i of items) {
+      const row = document.createElement("div"); row.className="stat-row";
+      const left = document.createElement("span"); left.textContent = i.label;
+      const right = document.createElement("span");
+      const pct = totalCopies ? ((i.count / totalCopies) * 100).toFixed(1) + "%" : "0.0%";
+      right.textContent = `${pct} | ${i.count}`;
+      row.append(left, right);
+      root.append(row);
+   }
+}
+
+const rarityRank = { "special": 1, "bonus": 1, "mythic": 2, "rare": 3, "uncommon": 4, "common": 5 };
+function getRarityRank(r) { return rarityRank[r] || 6; }
+
+function renderStats(){
+  const colorCounts = { White: 0, Blue: 0, Black: 0, Red: 0, Green: 0, Multicolor: 0, Colorless: 0 };
+  const typeCounts = { Creature: 0, Instant: 0, Sorcery: 0, Artifact: 0, Enchantment: 0, Planeswalker: 0, Land: 0, Battle: 0, Other: 0 };
+  const rarityCounts = { Mythic: 0, Rare: 0, Uncommon: 0, Common: 0, Special: 0, Bonus: 0 };
+  let moneyBrackets = [
+    { max: 1, label: `≤ ${curSym()}1`, count: 0 },
+    { max: 5, label: `${curSym()}1 – ${curSym()}5`, count: 0 },
+    { max: 10, label: `${curSym()}5 – ${curSym()}10`, count: 0 },
+    { max: 50, label: `${curSym()}10 – ${curSym()}50`, count: 0 },
+    { max: 100, label: `${curSym()}50 – ${curSym()}100`, count: 0 },
+    { max: Infinity, label: `${curSym()}100+`, count: 0 },
+  ];
+  
+  let totalCopies = 0, totalValue = 0, unknownPriceCount = 0, latestSync = 0;
+  const sets = new Map();
+
+  for (const c of allCards) {
+    const qty = Number(c.quantity) || 0;
+    totalCopies += qty;
+    sets.set(c.set_name||c.set,(sets.get(c.set_name||c.set)||0)+qty);
+
+    const ts = c.pricesUpdatedAt ? new Date(c.pricesUpdatedAt).getTime() : 0;
+    if(ts > latestSync) latestSync = ts;
+
+    const ci = c.color_identity || [];
+    if(ci.length === 0) colorCounts.Colorless += qty;
+    else if(ci.length > 1) colorCounts.Multicolor += qty;
+    else {
+      if(ci[0]==="W") colorCounts.White += qty;
+      else if(ci[0]==="U") colorCounts.Blue += qty;
+      else if(ci[0]==="B") colorCounts.Black += qty;
+      else if(ci[0]==="R") colorCounts.Red += qty;
+      else if(ci[0]==="G") colorCounts.Green += qty;
+    }
+
+    const tl = (c.type_line || "").toLowerCase();
+    if(tl.includes("creature")) typeCounts.Creature += qty;
+    else if(tl.includes("planeswalker")) typeCounts.Planeswalker += qty;
+    else if(tl.includes("battle")) typeCounts.Battle += qty;
+    else if(tl.includes("enchantment")) typeCounts.Enchantment += qty;
+    else if(tl.includes("artifact")) typeCounts.Artifact += qty;
+    else if(tl.includes("instant")) typeCounts.Instant += qty;
+    else if(tl.includes("sorcery")) typeCounts.Sorcery += qty;
+    else if(tl.includes("land")) typeCounts.Land += qty;
+    else typeCounts.Other += qty;
+
+    const r = (c.rarity || "").toLowerCase();
+    if(r === "mythic") rarityCounts.Mythic += qty;
+    else if(r === "rare") rarityCounts.Rare += qty;
+    else if(r === "uncommon") rarityCounts.Uncommon += qty;
+    else if(r === "common") rarityCounts.Common += qty;
+    else if(r === "bonus") rarityCounts.Bonus += qty;
+    else rarityCounts.Special += qty;
+
+    const priceRaw = c.prices?.[statsCurrency];
+    if(priceRaw !== null && priceRaw !== undefined) {
+       const p = parseFloat(priceRaw);
+       totalValue += (p * qty);
+       for(let b of moneyBrackets) { if(p <= b.max) { b.count += qty; break; } }
+    } else { unknownPriceCount += qty; }
+  }
+
+  const values=[["Unique printings",allCards.length],["Total copies",totalCopies],["Different sets",sets.size],["Saved card images",allCards.filter(c=>c.imageBlob).length]];
+  $("statGrid").replaceChildren(...values.map(([label,value])=>{const d=document.createElement("div");d.className="stat";const b=document.createElement("strong");b.textContent=Number(value).toLocaleString();const s=document.createElement("span");s.textContent=label;d.append(b,s);return d;}));
+
+  if(latestSync > 0) {
+     const d = new Date(latestSync);
+     $("statsLastSync").textContent = `Prices last synced: ${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+  } else { $("statsLastSync").textContent = `Prices last synced: Never`; }
+
+  $("statTotalValue").textContent = curSym() + totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const monList = moneyBrackets.map(b => ({label: b.label, count: b.count}));
+  if(unknownPriceCount > 0) monList.push({label: "Unknown Price", count: unknownPriceCount});
+  renderStatList("moneyBreakdown", monList);
+
+  const valuable = allCards.slice().sort((a,b) => {
+     const pa = parseFloat(a.prices?.[statsCurrency]) || 0;
+     const pb = parseFloat(b.prices?.[statsCurrency]) || 0;
+     return pb - pa;
+  }).slice(0,5);
+  renderTopCards(valuable, "topValuableCards");
+
+  const rarList = Object.entries(rarityCounts).filter(x => x[1]>0).map(([k,v]) => ({label: k, count: v})).sort((a,b) => getRarityRank(a.label.toLowerCase()) - getRarityRank(b.label.toLowerCase()));
+  renderStatList("rarityBreakdown", rarList);
+
+  const rarest = allCards.slice().sort((a,b) => {
+     const ra = getRarityRank(a.rarity), rb = getRarityRank(b.rarity);
+     if(ra !== rb) return ra - rb;
+     const pa = parseFloat(a.prices?.[statsCurrency]) || 0;
+     const pb = parseFloat(b.prices?.[statsCurrency]) || 0;
+     if(pa !== pb) return pb - pa;
+     const da = new Date(a.released_at || 0).getTime();
+     const db = new Date(b.released_at || 0).getTime();
+     return da - db;
+  }).slice(0,5);
+  renderTopCards(rarest, "topRarestCards");
+
+  const colList = Object.entries(colorCounts).filter(x => x[1]>0).map(([k,v]) => ({label: k, count: v}));
+  renderStatList("colorBreakdown", colList);
+
+  const typeColors = { Creature: "#A69F9D", Instant: "#B3CEEA", Sorcery: "#E8C77A", Artifact: "#CAC5C0", Enchantment: "#F8E7B9", Planeswalker: "#FF9292", Land: "#C4D3CA", Battle: "#74434A", Other: "#314150" };
+  let conicStr = [], currentDeg = 0;
+  $("typeLegend").replaceChildren();
+  for(const [t, count] of Object.entries(typeCounts)) {
+     if(count === 0) continue;
+     const pct = (count / totalCopies);
+     const deg = pct * 360;
+     const col = typeColors[t];
+     conicStr.push(`${col} ${currentDeg}deg ${currentDeg + deg}deg`);
+     currentDeg += deg;
+
+     const legItem = document.createElement("div"); legItem.className="legend-item";
+     const swatch = document.createElement("div"); swatch.className="legend-swatch"; swatch.style.background = col;
+     const text = document.createElement("span"); text.textContent = `${t} — ${(pct*100).toFixed(1)}% (${count.toLocaleString()})`;
+     legItem.append(swatch, text);
+     $("typeLegend").append(legItem);
+  }
+  $("typePie").style.background = `conic-gradient(${conicStr.join(", ")})`;
+}
+
+function activateTab(name){
+  hideCollTooltip();
+  if (name !== "collections") {
+    isSelectingForCollection = false;
+    pendingSelection.clear();
+  }
+  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!==name));
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  if(name==="stats") renderStats();
+  if(name==="collections") renderCollectionsOverview();
+}
+
+async function apiRequest(path,params={}){
+  const url=new URL("https://api.scryfall.com"+path);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
+  const response=await fetch(url);
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.details||"Failed");
+  return data;
+}
+
+async function searchScryfall(page=1){
+  let q = "";
+  if (page === 1) {
+    const rawName = $("apiQuery").value.trim();
+    if(rawName) q += `name:"${rawName}" `; 
+    const set = $("apiFilterSet").value.trim(), rarity = $("apiFilterRarity").value, type = $("apiFilterType").value.trim(), year = $("apiFilterYear").value.trim();
+    if(set) q += ` s:${set}`; 
+    if(rarity) q += ` r:${rarity}`; 
+    if(type) q += ` t:"${type}"`;
+    if(year) q += ` year:${year}`; 
+    
+    if (apiColors.selected.length > 0) {
+      const actualColors = apiColors.selected.filter(c => c !== "C");
+      if (actualColors.length === 0) q += ` c=c`;
+      else q += apiColors.strict ? ` c=${actualColors.join("")}` : ` c>=${actualColors.join("")}`;
+    }
+    if(!q.trim()){status("Enter search term.","error");return;}
+    currentApiQuery = q.trim();
+  } else { q = currentApiQuery; }
+
+  $("apiSearch").disabled=true;status("Searching Scryfall…");
+  try{
+    let order = $("apiOrder").value;
+    if (order === "price") order = statsCurrency;
+    const data = await apiRequest("/cards/search",{q,page,order,unique:$("apiUnique").value});
+    apiPage=page;apiHasMore=!!data.has_more;$("apiMore").classList.toggle("hidden",!apiHasMore);
+    renderApiResults(data.data||[],page===1);
+    $("apiClear").classList.remove("hidden");
+    status("Search complete.","good");
+  }catch(e){statusError("Search failed", e);}
+  finally{$("apiSearch").disabled=false;}
+}
+
+function getOwnershipLabel(card) {
+  const exactCard = allCards.find(x => x.id === card.id);
+  const exactQty = exactCard ? (Number(exactCard.quantity) || 0) : 0;
+  const totalNameQty = allCards
+    .filter(x => x.name === card.name)
+    .reduce((sum, x) => sum + (Number(x.quantity) || 0), 0);
+  if (exactQty > 0) {
+    return totalNameQty > exactQty
+      ? `Owned: ${exactQty} (${totalNameQty} total)`
+      : `Owned: ${exactQty}`;
+  }
+  if (totalNameQty > 0) {
+    return `Owned: ${totalNameQty} (other printings)`;
+  }
+  return "";
+}
+
+async function quickAddPrinting(cardId, btn) {
+  const card = apiCardsById.get(cardId);
+  if (!card) return;
+  if (allCards.some(x => x.id === cardId)) return;
+  btn.disabled = true;
+  try {
+    const existing = await getCard(cardId);
+    if (existing) {
+      await refresh();
+      return;
+    }
+    const record = { ...card, quantity: 1, collections: {}, imageBlob: null, archivedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await putCard(record);
+    await refresh();
+    status(`Added 1× ${card.name} to archive.`, "good");
+    downloadImage(largeImageUrl(record) || imageUrl(record)).then(async imageBlob => {
+      const latest = await getCard(record.id);
+      if (!latest) return;
+      if (imageBlob) { latest.imageBlob = imageBlob; await putCard(latest); await refresh(); }
+    });
+  } catch (e) {
+    statusError("Failed to add card", e);
+    btn.disabled = false;
+  }
+}
+
+function updateApiResultOwnership() {
+  document.querySelectorAll("#apiResults .search-card").forEach(row => {
+    const cardId = row.dataset.cardId;
+    const qtyEl = row.querySelector(".qty");
+    const addBtn = row.querySelector(".quick-add-btn");
+    const exactOwned = allCards.some(x => x.id === cardId);
+
+    if (qtyEl) {
+      const ownedText = getOwnershipLabel({ id: cardId, name: row.dataset.cardName });
+      if (ownedText) {
+        qtyEl.textContent = ownedText;
+        qtyEl.classList.remove("hidden");
+      } else {
+        qtyEl.textContent = "";
+        qtyEl.classList.add("hidden");
+      }
+    }
+
+    if (addBtn) {
+      addBtn.disabled = false;
+      addBtn.classList.toggle("hidden", exactOwned);
+    }
+  });
+}
+
+function renderApiResults(cards,clear){
+  const root=$("apiResults");
+  if(clear){
+    root.replaceChildren();
+    apiCardsById.clear();
+  }
+  for(const c of cards){
+    apiCardsById.set(c.id, c);
+    const exactOwned = allCards.some(x => x.id === c.id);
+
+    const row=document.createElement("article");row.className="search-card";row.tabIndex=0;row.setAttribute("role","button");
+    row.dataset.cardId = c.id;
+    row.dataset.cardName = c.name;
+    const img=document.createElement("img");img.alt=c.name;img.loading="lazy";img.src=imageUrl(c)||"";
+    const name=document.createElement("div");name.className="name";name.textContent=c.name;
+    const meta=document.createElement("div");meta.className="sub";
+    meta.textContent=[[c.set_name,c.collector_number?"#"+c.collector_number:""].filter(Boolean).join(" · "),[c.rarity,c.type_line].filter(Boolean).join(" · "),priceText(c)].filter(Boolean).join("\n");
+
+    const footer=document.createElement("div");footer.className="search-card-footer";
+    const qty=document.createElement("div");qty.className="qty";
+    const ownedText = getOwnershipLabel(c);
+    if (ownedText) {
+      qty.textContent = ownedText;
+    } else {
+      qty.classList.add("hidden");
+    }
+
+    const addBtn=document.createElement("button");
+    addBtn.type="button";
+    addBtn.className="primary quick-add-btn";
+    addBtn.textContent="+1";
+    addBtn.title="Add 1 copy of this printing to your archive";
+    addBtn.setAttribute("aria-label", `Add 1 copy of ${c.name} to archive`);
+    if (exactOwned) addBtn.classList.add("hidden");
+    addBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      quickAddPrinting(c.id, addBtn);
+    });
+
+    footer.append(qty, addBtn);
+    row.append(img,name,meta,footer);
+    row.addEventListener("click",()=>openInspector(c,"search"));
+    root.append(row);
+  }
+}
+
+async function randomCard(){
+  $("apiRandom").disabled=true;
+  try{const c = await apiRequest("/cards/random"); renderApiResults([c],true); $("apiClear").classList.remove("hidden"); }
+  catch(e){statusError("Random card failed", e);}finally{$("apiRandom").disabled=false;}
+}
+
+$("apiClear").addEventListener("click", () => {
+  $("apiQuery").value = ""; $("apiFilterSet").value = ""; $("apiFilterRarity").value = ""; $("apiFilterType").value = ""; $("apiFilterYear").value = "";
+  $("apiOrder").value = "name"; $("apiUnique").value = "prints";
+  apiColors.selected = []; apiColors.strict = false;
+  $("apiColorBtn").textContent = "All colours";
+  document.querySelectorAll("#apiColorMenu .color-icon").forEach(i => i.classList.remove("active"));
+  $("apiColorStrict").checked = false;
+  $("apiResults").replaceChildren();
+  apiCardsById.clear();
+  $("apiMore").classList.add("hidden");
+  $("apiClear").classList.add("hidden");
+  currentApiQuery = "";
+  $("apiQuery").focus();
+});
+
+async function backgroundSyncPrices() {
+   if(!navigator.onLine) return;
+   const all = await getAll();
+   if(!all.length) return;
+
+   const now = new Date().getTime();
+   let oldestSync = now;
+   for(const c of all) {
+      const ts = c.pricesUpdatedAt ? new Date(c.pricesUpdatedAt).getTime() : 0;
+      if(ts < oldestSync) oldestSync = ts;
+   }
+   if((now - oldestSync) < 15 * 60 * 1000) { console.log("Prices synced recently, skipping."); return; }
+
+   let updatedCount = 0;
+   status("Syncing latest Scryfall prices...");
+   for(let i=0; i<all.length; i+=75) {
+      const batch = all.slice(i, i+75);
+      const identifiers = batch.map(c => ({id: c.id}));
+      try {
+         const res = await fetch("https://api.scryfall.com/cards/collection", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({identifiers}) });
+         if(res.ok) {
+            const scry = await res.json();
+            for(const scryCard of scry.data) {
+               const local = batch.find(b => b.id === scryCard.id);
+               if(local) {
+                  local.prices = scryCard.prices;
+                  local.pricesUpdatedAt = new Date().toISOString();
+                  await putCard(local);
+                  updatedCount++;
+               }
+            }
+         }
+      } catch(e) {}
+   }
+   if(updatedCount > 0) { refresh(); status("Prices updated successfully.", "good"); }
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, _) => {
+    const reader = new FileReader(); reader.onloadend = () => resolve(reader.result); reader.readAsDataURL(blob);
+  });
+}
+function base64ToBlob(base64) {
+  const arr = base64.split(','); const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]); let n = bstr.length; const u8arr = new Uint8Array(n);
+  while(n--){ u8arr[n] = bstr.charCodeAt(n); }
+  return new Blob([u8arr], {type:mime});
+}
+
+async function exportData(type) {
+  const all = await getAll();
+  const colls = await getAllCollections();
+  const cardsPayload = [];
+  for(const c of all) {
+     const cleanCollections = (c.collections && typeof c.collections === "object") ? c.collections : {};
+     if(type === 'lite') {
+        cardsPayload.push({
+          id: c.id,
+          quantity: c.quantity,
+          collections: cleanCollections,
+          archivedAt: c.archivedAt,
+          updatedAt: c.updatedAt
+        });
+     } else {
+        const copy = {...c, collections: cleanCollections};
+        if(copy.imageBlob) copy.imageBlob = await blobToBase64(copy.imageBlob);
+        cardsPayload.push(copy);
+     }
+  }
+  const bundle = {
+    version: "0.2.5",
+    collections: colls,
+    cards: cardsPayload,
+    devNotes: localStorage.getItem("mtgArchiveDevNotes") || ""
+  };
+  const blob = new Blob([JSON.stringify(bundle)], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mtg-archive-${type}-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+$("exportFullBtn").addEventListener("click", async () => {
+   status("Generating Full Export... This may take a moment."); $("exportFullBtn").disabled = true;
+   await exportData("full");
+   $("exportFullBtn").disabled = false; status("Full Export downloaded.", "good");
+});
+$("exportLiteBtn").addEventListener("click", async () => { await exportData("lite"); status("Lite Export downloaded.", "good"); });
+
+$("importFile").addEventListener("change", (e) => {
+   $("importBtn").disabled = !e.target.files.length;
+});
+
+$("importBtn").addEventListener("click", async () => {
+   const file = $("importFile").files[0];
+   if(!file) return;
+   $("importBtn").disabled = true;
+   try {
+     const text = await file.text();
+     const parsed = JSON.parse(text);
+
+     if (parsed.devNotes !== undefined) {
+       localStorage.setItem("mtgArchiveDevNotes", parsed.devNotes);
+       const devNotesField = $("devNotesField");
+       if (devNotesField) devNotesField.value = parsed.devNotes;
+     }
+
+     let importedCollections = [];
+     let cardsData = [];
+     if (Array.isArray(parsed)) {
+       cardsData = parsed;
+     } else if (parsed && typeof parsed === "object" && Array.isArray(parsed.cards)) {
+       cardsData = parsed.cards;
+       if (Array.isArray(parsed.collections)) importedCollections = parsed.collections;
+     } else {
+       throw new Error("Invalid format");
+     }
+
+     for (const coll of importedCollections) {
+       if (coll && coll.id && coll.name) {
+         await putCollection({
+           id: coll.id,
+           name: coll.name,
+           description: (coll.description || "").slice(0, 25),
+           createdAt: coll.createdAt || new Date().toISOString(),
+           updatedAt: coll.updatedAt || new Date().toISOString()
+         });
+       }
+     }
+
+     const isLite = cardsData.some(d => !d.name);
+     if(isLite) {
+       if(!navigator.onLine) { statusError("Online connection required for Lite Import.", new Error("Offline")); return; }
+       try { await fetch("https://api.scryfall.com/ping"); }
+       catch (e) { statusError("Scryfall unreachable. Cannot import Lite backup.", e); return; }
+
+       status("Importing Lite Backup (fetching metadata)...");
+       const progDiv = $("importProgress"), progBar = $("importProgressBar");
+       progDiv.classList.remove("hidden"); progBar.max = Math.max(1, cardsData.length); progBar.value = 0;
+
+       for(let i=0; i<cardsData.length; i+=75) {
+         const batch = cardsData.slice(i, i+75);
+         const identifiers = batch.map(c => ({id: c.id}));
+         const res = await fetch("https://api.scryfall.com/cards/collection", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({identifiers}) });
+         if(res.ok) {
+            const scry = await res.json();
+            for(const scryCard of scry.data) {
+               const liteMeta = batch.find(b => b.id === scryCard.id);
+               const record = {
+                 ...scryCard,
+                 quantity: liteMeta.quantity,
+                 collections: (liteMeta.collections && typeof liteMeta.collections === "object") ? liteMeta.collections : {},
+                 archivedAt: liteMeta.archivedAt,
+                 updatedAt: liteMeta.updatedAt
+               };
+               await putCard(record);
+               downloadImage(largeImageUrl(record)||imageUrl(record)).then(async blob => {
+                  if(blob) { const latest = await getCard(record.id); if(latest){ latest.imageBlob = blob; await putCard(latest); } }
+               });
+            }
+         }
+         progBar.value += batch.length;
+       }
+       progDiv.classList.add("hidden");
+       status("Lite Import complete. Images downloading in background.", "good");
+     } else {
+       status("Importing Full Backup... Processing images...");
+       for(const item of cardsData) {
+         if(item.imageBlob && typeof item.imageBlob === "string") { item.imageBlob = base64ToBlob(item.imageBlob); }
+         if(!item.collections || typeof item.collections !== "object") { item.collections = {}; }
+         await putCard(item);
+       }
+       status("Full Import complete.", "good");
+     }
+     await refresh();
+   } catch(err) {
+     statusError("Import failed", err);
+   }
+   $("importFile").value = ""; 
+   $("importBtn").disabled = true;
+});
+
+let deleteConfirmText = "DELETE ARCHIVE";
+$("dangerBtn").addEventListener("click", () => {
+  $("dangerModal").classList.remove("hidden"); $("dangerInput").value = ""; $("dangerConfirm").disabled = true;
+});
+$("dangerInput").addEventListener("input", (e) => {
+  $("dangerConfirm").disabled = (e.target.value !== deleteConfirmText);
+});
+function closeDangerModal() { $("dangerModal").classList.add("hidden"); $("dangerConfirm").textContent = "Confirm Delete"; $("dangerConfirm").disabled = true; }
+$("closeDanger").addEventListener("click", closeDangerModal);
+
+$("dangerConfirm").addEventListener("click", async () => {
+  $("dangerConfirm").disabled = true;
+  $("dangerConfirm").textContent = "Exporting Lite Backup...";
+  await exportData("lite"); await new Promise(r => setTimeout(r, 1500)); 
+  $("dangerConfirm").textContent = "Exporting Full Backup...";
+  await exportData("full"); await new Promise(r => setTimeout(r, 2000));
+  $("dangerConfirm").textContent = "Clearing Database...";
+  const tx = db.transaction([STORE, COLL_STORE], "readwrite");
+  tx.objectStore(STORE).clear();
+  tx.objectStore(COLL_STORE).clear();
+  await txDone(tx);
+  allCards = [];
+  allCollections = [];
+  activeCollectionId = null;
+  isSelectingForCollection = false;
+  pendingSelection.clear();
+  closeDangerModal();
+  await refresh();
+  status("Archive and collections successfully deleted and backed up.", "good");
+});
+
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
+["localSearch","sort","filterSet","filterRarity","filterType","filterYear"].forEach(id=>$(id).addEventListener(id==="localSearch"||id==="filterYear"?"input":"change", () => { renderArchive(); checkCollectionFilters(); }));
+["detailSearch","detailSort","detailFilterSet","detailFilterRarity","detailFilterType","detailFilterYear"].forEach(id=>$(id).addEventListener(id==="detailSearch"||id==="detailFilterYear"?"input":"change", () => { renderDetailCollection(); checkDetailFilters(); }));
+
+const savedCols = localStorage.getItem("mtgArchiveGridColumns") || "3";
+$("gridColumns").value = savedCols;
+$("collectionsGridColumns").value = savedCols;
+$("detailGridColumns").value = savedCols;
+
+function applyGridColumns(val){
+  const cols = val || "3";
+  $("gridColumns").value = cols;
+  $("collectionsGridColumns").value = cols;
+  $("detailGridColumns").value = cols;
+  document.documentElement.style.setProperty("--grid-cols", cols);
+  localStorage.setItem("mtgArchiveGridColumns", cols);
+}
+$("gridColumns").addEventListener("change", () => { applyGridColumns($("gridColumns").value); renderArchive(); });
+$("collectionsGridColumns").addEventListener("change", () => { applyGridColumns($("collectionsGridColumns").value); renderCollectionsOverview(); });
+$("detailGridColumns").addEventListener("change", () => { applyGridColumns($("detailGridColumns").value); renderDetailCollection(); });
+applyGridColumns(savedCols);
+
+$("apiSearch").addEventListener("click",()=>searchScryfall(1));
+$("apiQuery").addEventListener("keydown",e=>{if(e.key==="Enter")searchScryfall(1);});
+$("apiMore").addEventListener("click",()=>searchScryfall(apiPage+1));
+$("apiRandom").addEventListener("click",randomCard);
+$("closeInspect").addEventListener("click",closeInspector);
+
+$("inspectQtyDec").addEventListener("click", () => {
+  const cur = parseInt($("inspectQuantity").value, 10) || 0;
+  $("inspectQuantity").value = Math.max(0, cur - 1);
+});
+
+$("inspectQtyInc").addEventListener("click", () => {
+  const cur = parseInt($("inspectQuantity").value, 10) || 0;
+  const maxAllowed = getInspectorMaxAllowed(currentInspectorPrinting);
+  if (cur >= maxAllowed) return;
+  $("inspectQuantity").value = cur + 1;
+});
+
+$("inspectSave").addEventListener("click",saveInspector);
+$("inspectDelete").addEventListener("click",deleteInspectorCard);
+$("inspectModal").addEventListener("click",e=>{if(e.target===$("inspectModal"))closeInspector();});
+
+document.addEventListener('DOMContentLoaded', () => {
+    $("settingCurrency").value = statsCurrency;
+    $("settingDevMode").checked = devMode;
+    
+    $("settingCurrency").addEventListener("change", () => {
+        statsCurrency = $("settingCurrency").value;
+        localStorage.setItem("mtgArchiveCurrency", statsCurrency);
+        if (!$("stats").classList.contains("hidden")) renderStats();
+        if ($("sort").value === "price") renderArchive();
+        if ($("detailSort").value === "price" && activeCollectionId) renderDetailCollection();
+        updateApiResultOwnership(); 
+    });
+    
+    $("settingDevMode").addEventListener("change", () => {
+        devMode = $("settingDevMode").checked;
+        localStorage.setItem("mtgArchiveDevMode", devMode);
+    });
+
+    initCarouselHeightSync();
+});
+
+(async()=>{ try{ db=await openDB(); await refresh(); status("Local archive ready.","good"); backgroundSyncPrices(); }catch(e){} })();
+
+function initCarouselHeightSync() {
+  const target1 = document.getElementById('inspectCarousel');
+  if (!target1) return;
+  let currentSource = null;
+  const resizeObserver = new ResizeObserver(entries => {
+    for (let entry of entries) {
+      const newHeight = (entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight) + 'px';
+      target1.style.height = newHeight;
+      const target2 = document.getElementById('inspectLayout'); 
+      if (target2) { target2.style.height = newHeight; }
+    }
+  });
+  function syncSourceElement() {
+    const sourceElement = document.querySelector('.inspect-carousel-item[data-index="0"]');
+    if (sourceElement === currentSource) return;
+    if (currentSource) { resizeObserver.unobserve(currentSource); currentSource = null; }
+    if (sourceElement) { currentSource = sourceElement; resizeObserver.observe(currentSource); }
+  }
+  const mutationObserver = new MutationObserver(syncSourceElement);
+  mutationObserver.observe(target1, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-index', 'class'] });
+  syncSourceElement();
+}
+
+// --- DEV NOTES LOGIC ---
+const devNotesContainer = $("devNotesContainer");
+const devNotesField = $("devNotesField");
+
+// Load notes on startup and show if dev mode is active
+devNotesField.value = localStorage.getItem("mtgArchiveDevNotes") || "";
+if (devMode) {
+  devNotesContainer.classList.remove("hidden");
+  $("settingDevMode").checked = true;
+}
+
+// Auto-save notes on typing
+devNotesField.addEventListener("input", (e) => {
+  localStorage.setItem("mtgArchiveDevNotes", e.target.value);
+});
+
+// Show/Hide container when toggling Dev Mode
+$("settingDevMode").addEventListener("change", (e) => {
+  devMode = e.target.checked;
+  localStorage.setItem("mtgArchiveDevMode", devMode);
+  devNotesContainer.classList.toggle("hidden", !devMode);
+});
+
+
+// --- ENTER KEY TO SEARCH FILTERS ---
+const apiInputIds = ["apiQuery", "apiFilterSet", "apiFilterType", "apiFilterYear"];
+apiInputIds.forEach(id => {
+  const inputEl = $(id);
+  if (inputEl) {
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault(); // Prevents accidental form submissions if placed inside a form later
+        $("apiSearch").click();
+      }
+    });
+  }
+});
+
+</script>
+</body>
+</html>
