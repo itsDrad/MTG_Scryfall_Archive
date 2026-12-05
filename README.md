@@ -18,3 +18,5 @@ Offline-first IndexedDB Scryfall powered archive of your cards.
 - Backup and restore:     export Full or Lite JSON backups and import either format.
 
 - Responsive interface:   configurable card grid density and layouts for smaller screens.
+
+The site is live on https://itsdrad.github.io/MTG_Scryfall_Archive/
