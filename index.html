@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111820">
-<title>Card Archive · MTG Collection</title>
+<title>MTG Card Archive · v0.3.4</title>
 <style>
 :root{color-scheme:dark;--bg:#0e141b;--panel:#17212b;--panel2:#202d39;--line:#314150;--text:#edf3f7;--muted:#9aabba;--accent:#9ad9c9;--danger:#ff9292;--gold:#e8c77a}
 *{box-sizing:border-box}
@@ -144,7 +144,7 @@ footer{color:var(--muted);font-size:12px;margin:24px 2px}
 <body>
 <header>
   <h1>MTG Card Archive</h1>
-  <p>Local collection · Scryfall-powered card entry · Offline-first</p>
+  <p>Local collection · Scryfall-powered card entry · Offline-first · v0.3.4</p>
 </header>
 <main>
   <nav aria-label="Main sections">
@@ -405,7 +405,7 @@ footer{color:var(--muted);font-size:12px;margin:24px 2px}
         </div>
         <div style="display:flex; align-items:center; gap:8px; margin-top:14px;">
           <input type="checkbox" id="settingDevMode" style="width:auto; min-width:auto;">
-          <label for="settingDevMode" style="margin:0; font-size:14px; color:var(--text); font-weight:normal; cursor:pointer;">Developer mode (Detailed errors)</label>
+          <label for="settingDevMode" style="margin:0; font-size:14px; color:var(--text); font-weight:normal; cursor:pointer;">Developer mode (Disable safety features)</label>
         </div>
       </div>
       
@@ -1189,7 +1189,7 @@ function renderDetailCollection() {
   $("detailAddTargetName").textContent = coll.name;
 
   const baseCards = isSelectingForCollection
-    ? allCards
+    ? allCards.filter(c => getRemainingCopies(c) > 0)
     : allCards.filter(c => (Number(c.collections?.[coll.id]) || 0) > 0);
 
   const groups = filterAndGroupCards(baseCards, {
@@ -1200,7 +1200,7 @@ function renderDetailCollection() {
     year: $("detailFilterYear").value.trim(),
     colorState: detailColors,
     sort: $("detailSort").value,
-    qtySelector: c => isSelectingForCollection ? c.quantity : (Number(c.collections?.[coll.id]) || 0)
+    qtySelector: c => isSelectingForCollection ? getRemainingCopies(c) : (Number(c.collections?.[coll.id]) || 0)
   });
 
   const root = $("detailCollectionCards");
@@ -1244,8 +1244,8 @@ function renderDetailCollection() {
       const qty = document.createElement("div");
       qty.className = "qty";
       qty.textContent = g.printings.length > 1
-        ? `Owned: ${g.totalQuantity} • Unique ${g.printings.length}`
-        : `Owned: ${g.totalQuantity}`;
+        ? `Available: ${g.totalQuantity} • Unique ${g.printings.length}`
+        : `Available: ${g.totalQuantity}`;
       el.append(qty);
 
       if (selectedQty > 0) {
@@ -2320,34 +2320,66 @@ $("importBtn").addEventListener("click", async () => {
 });
 
 let deleteConfirmText = "DELETE ARCHIVE";
+
+async function deleteAllArchiveData(createBackups = true) {
+  try {
+    if (createBackups) {
+      $("dangerConfirm").disabled = true;
+      $("dangerConfirm").textContent = "Exporting Lite Backup...";
+      await exportData("lite");
+      await new Promise(r => setTimeout(r, 1500));
+      $("dangerConfirm").textContent = "Exporting Full Backup...";
+      await exportData("full");
+      await new Promise(r => setTimeout(r, 2000));
+      $("dangerConfirm").textContent = "Clearing Database...";
+    }
+
+    const tx = db.transaction([STORE, COLL_STORE], "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.objectStore(COLL_STORE).clear();
+    await txDone(tx);
+
+    allCards = [];
+    allCollections = [];
+    activeCollectionId = null;
+    isSelectingForCollection = false;
+    pendingSelection.clear();
+    closeDangerModal();
+    await refresh();
+    status(
+      createBackups
+        ? "Archive and collections successfully deleted and backed up."
+        : "Archive and collections deleted. Developer mode skipped backup and confirmation.",
+      "good"
+    );
+  } catch (err) {
+    closeDangerModal();
+    statusError("Could not delete the archive", err);
+  }
+}
+
 $("dangerBtn").addEventListener("click", () => {
-  $("dangerModal").classList.remove("hidden"); $("dangerInput").value = ""; $("dangerConfirm").disabled = true;
+  if (devMode) {
+    // Developer mode intentionally bypasses the confirmation popup and backups.
+    deleteAllArchiveData(false);
+    return;
+  }
+  $("dangerModal").classList.remove("hidden");
+  $("dangerInput").value = "";
+  $("dangerConfirm").disabled = true;
 });
 $("dangerInput").addEventListener("input", (e) => {
   $("dangerConfirm").disabled = (e.target.value !== deleteConfirmText);
 });
-function closeDangerModal() { $("dangerModal").classList.add("hidden"); $("dangerConfirm").textContent = "Confirm Delete"; $("dangerConfirm").disabled = true; }
+function closeDangerModal() {
+  $("dangerModal").classList.add("hidden");
+  $("dangerConfirm").textContent = "Confirm Delete";
+  $("dangerConfirm").disabled = true;
+}
 $("closeDanger").addEventListener("click", closeDangerModal);
 
 $("dangerConfirm").addEventListener("click", async () => {
-  $("dangerConfirm").disabled = true;
-  $("dangerConfirm").textContent = "Exporting Lite Backup...";
-  await exportData("lite"); await new Promise(r => setTimeout(r, 1500)); 
-  $("dangerConfirm").textContent = "Exporting Full Backup...";
-  await exportData("full"); await new Promise(r => setTimeout(r, 2000));
-  $("dangerConfirm").textContent = "Clearing Database...";
-  const tx = db.transaction([STORE, COLL_STORE], "readwrite");
-  tx.objectStore(STORE).clear();
-  tx.objectStore(COLL_STORE).clear();
-  await txDone(tx);
-  allCards = [];
-  allCollections = [];
-  activeCollectionId = null;
-  isSelectingForCollection = false;
-  pendingSelection.clear();
-  closeDangerModal();
-  await refresh();
-  status("Archive and collections successfully deleted and backed up.", "good");
+  await deleteAllArchiveData(true);
 });
 
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
@@ -2463,6 +2495,34 @@ $("settingDevMode").addEventListener("change", (e) => {
   devNotesContainer.classList.toggle("hidden", !devMode);
 });
 
+
+
+// Escape closes the topmost open popup. Nested prompts are closed before
+// the popup beneath them, so one Escape press dismisses one layer at a time.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+
+  const openPopups = [
+    { id: "removeSelModal", close: closeRemoveSelectionPrompt },
+    { id: "dangerModal", close: closeDangerModal },
+    { id: "selectionModal", close: closeSelectionReviewModal },
+    { id: "inspectModal", close: closeInspector },
+    { id: "collectionFormModal", close: closeCollectionFormModal }
+  ]
+    .map(item => ({ ...item, element: $(item.id) }))
+    .filter(item => item.element && !item.element.classList.contains("hidden"))
+    .sort((a, b) => {
+      const za = Number(getComputedStyle(a.element).zIndex) || 0;
+      const zb = Number(getComputedStyle(b.element).zIndex) || 0;
+      return zb - za;
+    });
+
+  if (openPopups.length) {
+    e.preventDefault();
+    e.stopPropagation();
+    openPopups[0].close();
+  }
+});
 
 // --- ENTER KEY TO SEARCH FILTERS ---
 const apiInputIds = ["apiQuery", "apiFilterSet", "apiFilterType", "apiFilterYear"];
